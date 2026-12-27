@@ -1,16 +1,30 @@
 import { NextResponse } from 'next/server';
 
-const SENIOR_BLOCKLIST = /\b(senior|sr\.?|lead|principal|staff|director|vp|vice president|head of|manager|architect|chief|partner|distinguished)\b/i;
+const SENIOR_BLOCKLIST =
+  /\b(senior|sr\.?|lead|principal|staff|director|vp|vice president|head of|manager|architect|chief|partner|distinguished|enterprise|federal|fed civilian|disa|dod|dow)\b/i;
+
+const INDIA_LOCATION_ALLOW =
+  /\b(india|ind|bengaluru|bangalore|hyderabad|pune|chennai|noida|gurgaon|gurugram|mumbai|new delhi|delhi|kolkata|ahmedabad|kochi|jaipur|indore|coimbatore|visakhapatnam|bhubaneswar|trivandrum|thiruvananthapuram|chandigarh|nagpur|vadodara|surat|mysuru|mysore)\b/i;
+
+const FOREIGN_LOCATION_BLOCK =
+  /\b(usa|united states|u\.s\.|uk|united kingdom|england|london|canada|germany|munich|berlin|japan|tokyo|osaka|australia|sydney|perth|melbourne|brazil|sao paulo|china|shanghai|beijing|austria|vienna|france|paris|ireland|dublin|spain|madrid|italy|netherlands|amsterdam|poland|mexico|chicago|new york|nyc|texas|ohio|oregon|california|pennsylvania|new jersey|minnesota|nebraska|wisconsin|north carolina|washington|d\.c\.|arizona|illinois|houston|san francisco|seattle|boston)\b/i;
+
+function isIndiaLocation(loc = '') {
+  const s = String(loc || '').trim();
+  if (!s) return false;
+  if (FOREIGN_LOCATION_BLOCK.test(s) && !INDIA_LOCATION_ALLOW.test(s)) return false;
+  return INDIA_LOCATION_ALLOW.test(s);
+}
 
 function classifyCategory(title = '', desc = '') {
   const t = `${title} ${desc}`.toLowerCase();
-  if (/intern|trainee|apprentice|campus/.test(t)) return 'Internships';
-  if (/electrical|power systems|plc|scada|embedded|firmware|vlsi|mechanical|civil|autocad|solidworks|eee|ece/.test(t)) return 'Core Engineering';
-  if (/data analyst|data scientist|machine learning|analytics|power bi|business intelligence|\bai\b|\bml\b/.test(t)) return 'Data & AI';
-  if (/sales|business development|account executive|inside sales|presales/.test(t)) return 'Sales & BD';
-  if (/customer support|call centre|call center|voice process|technical support|service desk|helpdesk/.test(t)) return 'Support & Call Centre';
-  if (/data entry|back office|catalog|operations associate|process associate|coordinator/.test(t)) return 'Data Entry & Back Office';
-  if (/bank|finance|accounting|audit|kyc|relationship officer/.test(t)) return 'Banking & Finance';
+  if (/\b(intern|internship|trainee|apprentice|campus|graduate engineer)\b/.test(t)) return 'Internships';
+  if (/\b(electrical|power systems|plc|scada|embedded|firmware|vlsi|mechanical|civil engineer|civil engineering|autocad|solidworks|eee|ece|substation|switchgear)\b/.test(t)) return 'Core Engineering';
+  if (/\b(data analyst|data scientist|machine learning|analytics|power bi|business intelligence|ai|ml)\b/.test(t)) return 'Data & AI';
+  if (/\b(sales|business development|account executive|inside sales|presales|bdr|sdr)\b/.test(t)) return 'Sales & BD';
+  if (/\b(customer support|call centre|call center|voice process|technical support|service desk|helpdesk)\b/.test(t)) return 'Support & Call Centre';
+  if (/\b(data entry|back office|catalog|operations associate|process associate|coordinator)\b/.test(t)) return 'Data Entry & Back Office';
+  if (/\b(bank|finance|accounting|audit|kyc|relationship officer|accounts payable)\b/.test(t)) return 'Banking & Finance';
   return 'Software & IT';
 }
 
@@ -52,11 +66,12 @@ export async function GET(request) {
   const page = Math.max(1, Number(searchParams.get('page') || 1));
 
   const jobs = [];
-  let source = 'live-ats-fallback';
+  let source = 'live-india-ats';
+  let jsearchStatus = 'not-configured';
 
-  // 1. Primary: Adzuna India API (pulls TCS, Infosys, Deloitte, ABB, Siemens, Amazon, SMEs with direct apply links!)
-  const adzunaId = process.env.ADZUNA_APP_ID;
-  const adzunaKey = process.env.ADZUNA_APP_KEY;
+  // 1. Primary: Adzuna India API (optional if configured)
+  const adzunaId = (process.env.ADZUNA_APP_ID || '').trim();
+  const adzunaKey = (process.env.ADZUNA_APP_KEY || '').trim();
   if (adzunaId && adzunaKey) {
     try {
       const what = encodeURIComponent(`${query} fresher OR graduate OR junior OR intern`);
@@ -75,7 +90,9 @@ export async function GET(request) {
             company: item.company?.display_name || 'Hiring Company',
             category: cat,
             location: item.location?.display_name || city || 'India',
-            salary: item.salary_min ? `₹${Math.round(item.salary_min / 100000)}L – ₹${Math.round((item.salary_max || item.salary_min) / 100000)}L` : 'As per company norms',
+            salary: item.salary_min
+              ? `₹${Math.round(item.salary_min / 100000)}L – ₹${Math.round((item.salary_max || item.salary_min) / 100000)}L`
+              : 'As per company norms',
             postedAt: item.created || new Date().toISOString(),
             batches: [2025, 2026, 2027],
             branches: inferBranches(cat),
@@ -91,47 +108,59 @@ export async function GET(request) {
     }
   }
 
-  // 2. Secondary: JSearch RapidAPI (Google Jobs aggregator — direct apply links across MNCs + SMEs)
-  const jsearchKey = process.env.RAPIDAPI_JSEARCH_KEY;
+  // 2. JSearch RapidAPI (Google Jobs India aggregator — direct apply links across MNCs, startups & SMEs)
+  const jsearchKey = (process.env.RAPIDAPI_JSEARCH_KEY || '').trim();
   if (jobs.length === 0 && jsearchKey) {
     try {
-      const qStr = encodeURIComponent(`${query} fresher in ${city && city !== 'ALL' ? city : 'India'}`);
-      const res = await fetch(`https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=2&country=in`, {
+      const targetLoc = city && city !== 'ALL' ? city : 'India';
+      const qStr = encodeURIComponent(`${query} in ${targetLoc}`);
+      const url = `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=1&country=in&date_posted=month`;
+      const res = await fetch(url, {
         headers: {
           'X-RapidAPI-Key': jsearchKey,
           'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
         },
-        next: { revalidate: 900 },
+        cache: 'no-store',
       });
       if (res.ok) {
         const data = await res.json();
-        source = 'jsearch-india';
-        (data.data || []).forEach((item) => {
-          if (!item.job_apply_link || SENIOR_BLOCKLIST.test(item.job_title || '')) return;
-          const cat = classifyCategory(item.job_title, item.job_description);
-          jobs.push({
-            id: `js_${item.job_id}`,
-            title: item.job_title,
-            company: item.employer_name || 'Hiring Company',
-            category: cat,
-            location: item.job_city || item.job_country || 'India',
-            salary: 'Direct Apply Listing',
-            postedAt: item.job_posted_at_datetime_utc || new Date().toISOString(),
-            batches: [2025, 2026, 2027],
-            branches: inferBranches(cat),
-            minCgpa: 6.0,
-            skills: inferSkills(item.job_title, item.job_description, cat),
-            applyUrl: item.job_apply_link,
-            desc: (item.job_description || '').slice(0, 320),
+        const rows = Array.isArray(data?.data) ? data.data : [];
+        if (rows.length === 0) {
+          jsearchStatus = 'ok-empty';
+        } else {
+          jsearchStatus = `ok-${rows.length}`;
+          source = 'jsearch-india';
+          rows.forEach((item) => {
+            if (!item.job_apply_link || SENIOR_BLOCKLIST.test(item.job_title || '')) return;
+            const loc = [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'India';
+            const cat = classifyCategory(item.job_title, item.job_description);
+            jobs.push({
+              id: `js_${item.job_id}`,
+              title: item.job_title,
+              company: item.employer_name || 'Hiring Company',
+              category: cat,
+              location: loc,
+              salary: item.job_is_remote ? 'Remote • India' : 'Direct Apply Listing',
+              postedAt: item.job_posted_at_datetime_utc || new Date().toISOString(),
+              batches: [2025, 2026, 2027],
+              branches: inferBranches(cat),
+              minCgpa: 6.0,
+              skills: inferSkills(item.job_title, item.job_description, cat),
+              applyUrl: item.job_apply_link,
+              desc: (item.job_description || '').slice(0, 320),
+            });
           });
-        });
+        }
+      } else {
+        const errBody = await res.text().catch(() => '');
+        jsearchStatus = `http-${res.status}: ${errBody.slice(0, 120)}`;
       }
     } catch (e) {
-      console.error('JSearch fetch error:', e.message);
+      jsearchStatus = `error: ${e.message}`;
     }
   }
 
-  // 3. Zero-key fallback: Live Greenhouse India ATS boards + Remotive (fresher-filtered!)
+  // 3. Fallback: Live Greenhouse India ATS boards — STRICT INDIA ONLY (zero US/Japan/Australia/Germany jobs!)
   if (jobs.length === 0) {
     const boards = [
       { token: 'razorpay', name: 'Razorpay' },
@@ -142,15 +171,26 @@ export async function GET(request) {
       { token: 'mongodb', name: 'MongoDB' },
       { token: 'stripe', name: 'Stripe' },
       { token: 'databricks', name: 'Databricks' },
+      { token: 'meesho', name: 'Meesho' },
+      { token: 'phonepe', name: 'PhonePe' },
+      { token: 'cred', name: 'CRED' },
+      { token: 'swiggy', name: 'Swiggy' },
     ];
     const settled = await Promise.allSettled(
       boards.map(async (b) => {
-        const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${b.token}/jobs`, { next: { revalidate: 1800 } });
+        const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${b.token}/jobs`, {
+          next: { revalidate: 1800 },
+        });
         if (!res.ok) return [];
         const data = await res.json();
         return (data.jobs || [])
-          .filter((j) => j.absolute_url && !SENIOR_BLOCKLIST.test(j.title || '') && /india|bengaluru|bangalore|hyderabad|pune|chennai|noida|mumbai|remote/i.test(j.location?.name || ''))
-          .slice(0, 15)
+          .filter(
+            (j) =>
+              j.absolute_url &&
+              !SENIOR_BLOCKLIST.test(j.title || '') &&
+              isIndiaLocation(j.location?.name || '')
+          )
+          .slice(0, 12)
           .map((j) => {
             const cat = classifyCategory(j.title, '');
             return {
@@ -166,7 +206,7 @@ export async function GET(request) {
               minCgpa: 6.0,
               skills: inferSkills(j.title, '', cat),
               applyUrl: j.absolute_url,
-              desc: `Live opening at ${b.name} (${j.location?.name || 'India'}). Click Direct Apply to open the official application page.`,
+              desc: `Live India opening at ${b.name} (${j.location?.name || 'India'}). Click Direct Apply to open the official application page.`,
             };
           });
       })
@@ -179,6 +219,7 @@ export async function GET(request) {
   return NextResponse.json({
     source,
     hasApiKeys: Boolean((adzunaId && adzunaKey) || jsearchKey),
+    jsearchStatus,
     count: jobs.length,
     jobs,
   });

@@ -5,12 +5,12 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const { jobTitle, jobSkills, jobDesc, resume } = body;
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
     if (!apiKey) {
       return NextResponse.json({
         mode: 'local-fallback',
-        message: 'Add GEMINI_API_KEY in .env.local to enable live AI tailoring.',
+        message: 'Add GEMINI_API_KEY in Vercel Environment Variables to enable live AI tailoring.',
         data: null,
       });
     }
@@ -31,13 +31,15 @@ Name: ${resume.name}
 Education: ${resume.edu}
 Skills: ${resume.skills}
 Internship: ${resume.internship}
+Certifications: ${resume.certs || ''}
 Existing Projects: ${JSON.stringify(resume.projects || [])}
 
-Task:
-1. Keep ONLY existing projects that genuinely match the target job's domain; enhance their bullets to be crisp, quantified, and ATS-friendly (2-3 bullets each).
-2. If fewer than 3 existing projects match, generate enough realistic, weekend-buildable role-specific projects so total projects = 3.
-3. For each newly suggested project, include a full interview guide: problem, architecture, steps (array of 3-4 build steps), bullets (array of 3 resume bullets), and interviewQA (array of 2 {q, a} pairs).
-4. Return STRICT JSON with keys:
+Strict Rules:
+1. DO NOT invent or modify the candidate's name, contact info, LinkedIn/GitHub links, education, internship, or certifications. Only tailor SKILLS and PROJECTS.
+2. Keep ONLY existing projects that genuinely match the target job's domain; polish their bullets to be crisp, quantified, and ATS-friendly (2-3 bullets each). Replace irrelevant projects.
+3. Ensure total projects (keptProjects + newProjectBlueprints) = AT LEAST 3 strong, realistic, weekend-buildable role-specific projects.
+4. For every project in newProjectBlueprints, include a full interview guide: problem, architecture, steps (array of 3-4 build steps), results (expected measurable outcome), bullets (array of 3 resume bullets), and interviewQA (array of 2-3 {q, a} pairs).
+5. Return STRICT JSON with keys:
 {
   "atsScore": number (0-100),
   "summary": "3-sentence executive fresher summary tailored to the role",
@@ -45,7 +47,7 @@ Task:
   "missingSkills": ["..."],
   "recommendedSkillsOrder": ["top 12 skills leading with target role skills"],
   "keptProjects": [{"title": "", "tech": "", "bullets": ["", ""]}],
-  "newProjectBlueprints": [{"title": "", "tech": "", "difficulty": "", "problem": "", "architecture": "", "steps": [""], "bullets": [""], "interviewQA": [{"q": "", "a": ""}]}]
+  "newProjectBlueprints": [{"title": "", "tech": "", "difficulty": "", "problem": "", "architecture": "", "steps": [""], "results": "", "bullets": [""], "interviewQA": [{"q": "", "a": ""}]}]
 }`;
 
     const result = await model.generateContent(prompt);

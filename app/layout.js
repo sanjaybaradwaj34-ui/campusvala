@@ -4,7 +4,7 @@ import { Inter } from 'next/font/google';
 
 const inter = Inter({ subsets: ['latin'] });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusvala.vercel.app';
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://campusvala.vercel.app').trim();
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -41,11 +41,11 @@ export default function RootLayout({ children }) {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <Link href="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
-                LP
+                CV
               </div>
               <div className="leading-tight">
                 <span className="font-extrabold text-base tracking-tight block">
-                  LaunchPad<span className="text-indigo-600">.in</span>
+                  Campus<span className="text-indigo-600">Vala</span>
                 </span>
                 <span className="text-[11px] text-slate-500 hidden sm:block">
                   Indian Fresher Jobs & Dual-PDF Resume Studio
