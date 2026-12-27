@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.resume-sheet {
+  font-family: 'Times New Roman', Georgia, serif;
+}
+
+.resume-sheet h2 {
+  letter-spacing: 0.08em;
+  border-bottom: 1.2px solid #0f172a;
+  padding-bottom: 2px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
