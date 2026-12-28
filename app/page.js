@@ -17,14 +17,15 @@ const CATEGORIES = [
   'Banking & Finance',
 ];
 
+// Keep queries short & natural — Google Jobs treats multiple company names in one query as AND!
 const STREAM_QUERIES = {
-  ALL: 'fresher graduate trainee India TCS Infosys Accenture Siemens ABB',
-  CSE: 'fresher software engineer TCS Infosys Wipro Deloitte Accenture Capgemini',
-  EEE: 'electrical graduate engineer trainee ABB Siemens Schneider BHEL Tata Power L&T',
-  ECE: 'electronics embedded VLSI fresher Qualcomm Intel Bosch Honeywell Siemens',
-  MECH: 'mechanical graduate engineer trainee Tata Motors Mahindra L&T Bosch Siemens',
-  CIVIL: 'civil graduate engineer trainee L&T Tata Projects UltraTech Shapoorji',
-  OTHER: 'fresher graduate analyst support banking Amazon Genpact Deloitte HDFC ICICI',
+  ALL: 'fresher graduate trainee',
+  CSE: 'software engineer fresher',
+  EEE: 'electrical engineer fresher',
+  ECE: 'electronics embedded fresher',
+  MECH: 'mechanical engineer fresher',
+  CIVIL: 'civil engineer fresher',
+  OTHER: 'graduate analyst support fresher',
 };
 
 export default function JobExplorerPage() {
@@ -125,7 +126,7 @@ export default function JobExplorerPage() {
           )}
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight max-w-3xl">
-          Real fresher jobs with <span className="text-indigo-300">direct application links</span> & an AI Dual-PDF Resume Studio.
+          Real fresher jobs with <span className="text-indigo-300">direct application links</span> &amp; an AI Dual-PDF Resume Studio.
         </h1>
 
         <form
@@ -140,7 +141,7 @@ export default function JobExplorerPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search role, company, or skill (e.g., TCS, ABB, EEE, Analyst)..."
+              placeholder="Search role, company, or skill (e.g., TCS, Infosys, ABB, EEE)..."
               className="w-full pl-10 pr-4 py-3 rounded-xl text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
           </div>
