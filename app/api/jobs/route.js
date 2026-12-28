@@ -3,11 +3,18 @@ import { NextResponse } from 'next/server';
 const SENIOR_BLOCKLIST =
   /\b(senior|sr\.?|lead|principal|staff|director|vp|vice president|head of|manager|architect|chief|partner|distinguished|enterprise|federal|fed civilian|disa|dod|dow)\b/i;
 
+// Block titles explicitly asking for 2+ / 3+ / 5+ / 6+ years experience
+const EXPERIENCE_BLOCKLIST =
+  /\b([2-9]|1\d)\s*(?:\+|-|–|to)?\s*(?:\d+\s*)?(?:years?|yrs?)\b/i;
+
 const SPAM_AGGREGATOR_HOSTS =
   /(bebee\.com|myinternship|jobrapido|jooble|talent\.com|careerjet|snagajob|learn4good|clickindia|trabajo\.org|neuvoo|whatjobs|adzuna)/i;
 
 const EXCLUDE_PUBLISHERS =
   'BeBee,Jobrapido,Jooble,MyInternship,MyInternships,SimplyHired,Talent.com,Careerjet,Learn4Good,Snagajob,Trabajo,WhatJobs';
+
+const MAJOR_COMPANIES =
+  /\b(tcs|tata consultancy|infosys|wipro|deloitte|accenture|capgemini|cognizant|hcl|tech mahindra|ibm|amazon|microsoft|google|meta|apple|oracle|cisco|adobe|zoho|razorpay|phonepe|flipkart|swiggy|zomato|cred|meesho|abb|siemens|schneider|l&t|larsen|bhel|ntpc|pgcil|power grid|tata power|ge vernova|hitachi|bosch|honeywell|qualcomm|texas instruments|intel|samsung|micron|ericsson|nokia|bel|tata motors|mahindra|ashok leyland|maruti|hyundai|bajaj|cummins|caterpillar|ultratech|shapoorji|tata projects|genpact|ey|kpmg|pwc|hdfc|icici|axis bank|kotak|sbi|jpmorgan|goldman|morgan stanley|barclays|zscaler|mongodb|stripe|postman|browserstack|cloudflare|databricks)\b/i;
 
 const INDIA_LOCATION_ALLOW =
   /\b(india|ind|bengaluru|bangalore|hyderabad|pune|chennai|noida|gurgaon|gurugram|mumbai|new delhi|delhi|kolkata|ahmedabad|kochi|jaipur|indore|coimbatore|visakhapatnam|bhubaneswar|trivandrum|thiruvananthapuram|chandigarh|nagpur|vadodara|surat|mysuru|mysore)\b/i;
@@ -68,19 +75,16 @@ function inferBranches(cat) {
 
 function pickCleanApplyLink(item) {
   const options = Array.isArray(item.apply_options) ? item.apply_options : [];
-  // 1. Always prefer employer's own direct career site (is_direct: true) and non-spam
   const direct = options.find(
     (opt) => opt?.is_direct && opt?.apply_link && !SPAM_AGGREGATOR_HOSTS.test(opt.apply_link)
   );
   if (direct) return { url: direct.apply_link, label: 'Official Company Site' };
 
-  // 2. Otherwise pick a clean reputable option (skip BeBee / MyInternship / Jooble / etc.)
   const cleanOpt = options.find(
     (opt) => opt?.apply_link && !SPAM_AGGREGATOR_HOSTS.test(opt.apply_link)
   );
   if (cleanOpt) return { url: cleanOpt.apply_link, label: cleanOpt.publisher ? `Via ${cleanOpt.publisher}` : 'Direct Apply' };
 
-  // 3. Fallback to primary link only if it's not a spammy aggregator
   const primary = item.job_apply_link || item.apply_link || '';
   if (primary && !SPAM_AGGREGATOR_HOSTS.test(primary)) {
     return { url: primary, label: item.job_publisher ? `Via ${item.job_publisher}` : 'Direct Apply' };
@@ -134,8 +138,7 @@ export async function GET(request) {
                 : [];
 
           if (rows.length === 0) {
-            const keys = Object.keys(data?.data || data || {}).join(',');
-            jsearchStatus = `ok-empty (keys: ${keys || 'none'})`;
+            jsearchStatus = 'ok-empty';
           } else {
             jsearchStatus = `ok-${rows.length}`;
             source = 'jsearch-india';
@@ -143,7 +146,8 @@ export async function GET(request) {
               const chosen = pickCleanApplyLink(item);
               const title = item.job_title || item.title || '';
               if (!chosen || !title) return;
-              if (SENIOR_BLOCKLIST.test(title)) return;
+              if (SENIOR_BLOCKLIST.test(title) || EXPERIENCE_BLOCKLIST.test(title)) return;
+              const company = item.employer_name || item.company_name || 'Hiring Company';
               const desc = item.job_description || item.description || '';
               const loc =
                 [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') ||
@@ -153,7 +157,8 @@ export async function GET(request) {
               jobs.push({
                 id: `js_${item.job_id || idx}`,
                 title,
-                company: item.employer_name || item.company_name || 'Hiring Company',
+                company,
+                isMajorCompany: MAJOR_COMPANIES.test(company),
                 category: cat,
                 location: loc,
                 salary: item.job_is_remote ? `Remote • ${chosen.label}` : chosen.label,
@@ -179,7 +184,7 @@ export async function GET(request) {
     }
   }
 
-  // Fallback: Live Greenhouse India ATS boards (India only, direct employer links)
+  // Fallback: Live Greenhouse India ATS boards (recognized companies only, India only)
   if (jobs.length === 0) {
     const boards = [
       { token: 'razorpay', name: 'Razorpay' },
@@ -207,6 +212,7 @@ export async function GET(request) {
             (j) =>
               j.absolute_url &&
               !SENIOR_BLOCKLIST.test(j.title || '') &&
+              !EXPERIENCE_BLOCKLIST.test(j.title || '') &&
               isIndiaLocation(j.location?.name || '')
           )
           .slice(0, 12)
@@ -216,6 +222,7 @@ export async function GET(request) {
               id: `gh_${b.token}_${j.id}`,
               title: j.title,
               company: b.name,
+              isMajorCompany: true,
               category: cat,
               location: j.location?.name || 'India',
               salary: 'Official Company Site',
@@ -234,6 +241,9 @@ export async function GET(request) {
       if (r.status === 'fulfilled') jobs.push(...r.value);
     });
   }
+
+  // Always sort recognized major Indian/global companies to the top!
+  jobs.sort((a, b) => Number(Boolean(b.isMajorCompany)) - Number(Boolean(a.isMajorCompany)));
 
   return NextResponse.json({
     source,

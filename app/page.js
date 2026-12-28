@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ExternalLink, Wand2, Bookmark, ShieldCheck, RefreshCw, AlertTriangle, Building2 } from 'lucide-react';
+import { Search, ExternalLink, Wand2, Bookmark, ShieldCheck, RefreshCw, AlertTriangle, Building2, ArrowRight, BadgeCheck } from 'lucide-react';
 
 const CATEGORIES = [
   'ALL',
@@ -16,21 +17,15 @@ const CATEGORIES = [
   'Banking & Finance',
 ];
 
-const FEATURED_COMPANIES = [
-  { name: 'TCS', url: 'https://www.tcs.com/careers/india', query: 'TCS fresher' },
-  { name: 'Infosys', url: 'https://www.infosys.com/careers/', query: 'Infosys fresher' },
-  { name: 'Wipro', url: 'https://careers.wipro.com/', query: 'Wipro fresher' },
-  { name: 'Deloitte', url: 'https://usijobs.deloitte.com/en_US/careersUSI', query: 'Deloitte India fresher' },
-  { name: 'Capgemini', url: 'https://www.capgemini.com/in-en/careers/', query: 'Capgemini India fresher' },
-  { name: 'ABB', url: 'https://careers.abb/global/en/home', query: 'ABB India graduate' },
-  { name: 'Siemens', url: 'https://jobs.siemens.com/', query: 'Siemens India fresher' },
-  { name: 'Schneider Electric', url: 'https://www.se.com/in/en/about-us/careers/overview/', query: 'Schneider Electric India' },
-  { name: 'BHEL', url: 'https://www.bhel.com/career-bhel', query: 'BHEL trainee' },
-  { name: 'Amazon India', url: 'https://jobs.amazon.in/', query: 'Amazon India fresher' },
-  { name: 'Genpact', url: 'https://www.genpact.com/careers', query: 'Genpact India fresher' },
-  { name: 'HDFC Bank', url: 'https://www.hdfc.bank.in/careers', query: 'HDFC Bank fresher' },
-  { name: 'ICICI Bank', url: 'https://www.icicicareers.com/', query: 'ICICI Bank fresher' },
-];
+const STREAM_QUERIES = {
+  ALL: 'fresher graduate trainee India TCS Infosys Accenture Siemens ABB',
+  CSE: 'fresher software engineer TCS Infosys Wipro Deloitte Accenture Capgemini',
+  EEE: 'electrical graduate engineer trainee ABB Siemens Schneider BHEL Tata Power L&T',
+  ECE: 'electronics embedded VLSI fresher Qualcomm Intel Bosch Honeywell Siemens',
+  MECH: 'mechanical graduate engineer trainee Tata Motors Mahindra L&T Bosch Siemens',
+  CIVIL: 'civil graduate engineer trainee L&T Tata Projects UltraTech Shapoorji',
+  OTHER: 'fresher graduate analyst support banking Amazon Genpact Deloitte HDFC ICICI',
+};
 
 export default function JobExplorerPage() {
   const router = useRouter();
@@ -46,16 +41,20 @@ export default function JobExplorerPage() {
   const [savedIds, setSavedIds] = useState({});
 
   useEffect(() => {
+    let initialBranch = 'ALL';
     try {
       const savedBranch = localStorage.getItem('campusvala_branch');
       const savedCgpa = localStorage.getItem('campusvala_cgpa');
-      if (savedBranch) setBranch(savedBranch);
+      if (savedBranch) {
+        initialBranch = savedBranch;
+        setBranch(savedBranch);
+      }
       if (savedCgpa) setCgpa(parseFloat(savedCgpa) || 7.0);
     } catch (e) {}
-    loadJobs('fresher engineer', 'ALL');
+    loadJobs(STREAM_QUERIES[initialBranch] || STREAM_QUERIES.ALL, 'ALL');
   }, []);
 
-  async function loadJobs(qText = 'fresher engineer', loc = city) {
+  async function loadJobs(qText = STREAM_QUERIES.ALL, loc = city) {
     setLoading(true);
     try {
       const res = await fetch(
@@ -76,17 +75,8 @@ export default function JobExplorerPage() {
     try {
       localStorage.setItem('campusvala_branch', val);
     } catch (e) {}
-    const queryMap = {
-      ALL: 'fresher engineer',
-      CSE: 'software engineer fresher',
-      EEE: 'electrical engineer graduate trainee',
-      ECE: 'electronics embedded engineer fresher',
-      MECH: 'mechanical engineer graduate trainee',
-      CIVIL: 'civil engineer graduate trainee',
-      OTHER: 'fresher graduate analyst support',
-    };
     if (!search.trim()) {
-      loadJobs(queryMap[val] || 'fresher engineer', city);
+      loadJobs(STREAM_QUERIES[val] || STREAM_QUERIES.ALL, city);
     }
   }
 
@@ -126,7 +116,7 @@ export default function JobExplorerPage() {
       <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-indigo-200">
-            Live India Fresher Jobs • Direct Company Links (No BeBee Spam)
+            Fresher-Only • Major Known Companies Prioritized
           </span>
           {source === 'live-india-ats' && jsearchStatus && jsearchStatus !== 'not-configured' && (
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 flex items-center gap-1">
@@ -141,7 +131,7 @@ export default function JobExplorerPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            loadJobs(search || 'fresher engineer', city);
+            loadJobs(search || STREAM_QUERIES[branch] || STREAM_QUERIES.ALL, city);
           }}
           className="flex flex-col sm:flex-row gap-2.5 pt-1 max-w-3xl"
         >
@@ -150,7 +140,7 @@ export default function JobExplorerPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search role, company, or skill (e.g., EEE, Java, TCS, Analyst, Support)..."
+              placeholder="Search role, company, or skill (e.g., TCS, ABB, EEE, Analyst)..."
               className="w-full pl-10 pr-4 py-3 rounded-xl text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
           </div>
@@ -158,7 +148,7 @@ export default function JobExplorerPage() {
             value={city}
             onChange={(e) => {
               setCity(e.target.value);
-              loadJobs(search || 'fresher engineer', e.target.value);
+              loadJobs(search || STREAM_QUERIES[branch] || STREAM_QUERIES.ALL, e.target.value);
             }}
             className="px-4 py-3 rounded-xl text-sm font-medium text-slate-900 bg-white"
           >
@@ -180,28 +170,19 @@ export default function JobExplorerPage() {
         </form>
       </section>
 
-      {/* Official Indian MNC & Core Company Portals */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-            <Building2 className="w-4 h-4 text-indigo-600" /> Top Indian MNC & Core Engineering Official Career Portals
-          </h2>
-          <span className="text-[11px] text-slate-400 hidden sm:inline">Click a company to open its official site</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {FEATURED_COMPANIES.map((co) => (
-            <a
-              key={co.name}
-              href={co.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-800 hover:text-indigo-700 transition flex items-center gap-1"
-            >
-              {co.name} <ExternalLink className="w-3 h-3 opacity-60" />
-            </a>
-          ))}
-        </div>
-      </section>
+      {/* Shortcut Banner to Branch-Wise Company Career Portals */}
+      <Link
+        href="/guides#portals"
+        className="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 transition"
+      >
+        <span className="text-xs sm:text-sm font-bold text-indigo-950 flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-indigo-600" />
+          Looking for TCS, Infosys, ABB, Siemens, Qualcomm, Tata Motors, L&amp;T, Deloitte or HDFC Bank?
+        </span>
+        <span className="text-xs font-extrabold text-indigo-700 flex items-center gap-1">
+          Open All Company Career Portals by Branch <ArrowRight className="w-3.5 h-3.5" />
+        </span>
+      </Link>
 
       {/* Quick Eligibility Bar + Reload */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm text-xs">
@@ -236,14 +217,14 @@ export default function JobExplorerPage() {
           </label>
           <button
             type="button"
-            onClick={() => loadJobs(search || 'fresher engineer', city)}
+            onClick={() => loadJobs(search || STREAM_QUERIES[branch] || STREAM_QUERIES.ALL, city)}
             className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold flex items-center gap-1 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Reload Jobs
           </button>
         </div>
         <span className="text-slate-500 font-semibold">
-          Showing {filtered.length} verified India roles {source ? `(${source})` : ''}
+          Showing {filtered.length} fresher roles {source ? `(${source})` : ''}
         </span>
       </div>
 
@@ -265,12 +246,18 @@ export default function JobExplorerPage() {
       {/* Jobs Grid */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm font-semibold text-slate-500">
-          Loading live India fresher jobs...
+          Loading fresher jobs from known companies in India...
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500 space-y-2">
-          <p className="font-semibold text-slate-700">No jobs matched this exact stream & filter.</p>
-          <p className="text-xs">Try clicking <strong>All Roles</strong> or <strong>Reload Jobs</strong>.</p>
+          <p className="font-semibold text-slate-700">No fresher roles matched this exact filter right now.</p>
+          <p className="text-xs">
+            Try clicking <strong>All Roles</strong>, <strong>Reload Jobs</strong>, or check the{' '}
+            <Link href="/guides#portals" className="text-indigo-600 font-bold underline">
+              official company career portals by branch
+            </Link>
+            .
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -280,9 +267,16 @@ export default function JobExplorerPage() {
               <article key={job.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
-                      {job.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                        {job.category}
+                      </span>
+                      {job.isMajorCompany && (
+                        <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 flex items-center gap-0.5">
+                          <BadgeCheck className="w-3 h-3" /> Major Company
+                        </span>
+                      )}
+                    </div>
                     <button
                       onClick={() => setSavedIds((prev) => ({ ...prev, [job.id]: !prev[job.id] }))}
                       className={`p-1.5 rounded-lg ${saved ? 'text-indigo-600 bg-indigo-50' : 'text-slate-400 hover:bg-slate-100'}`}
