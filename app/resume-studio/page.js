@@ -28,6 +28,24 @@ async function loadPdfJsFromCdn() {
   return window.pdfjsLib;
 }
 
+function isContactFooterLine(line) {
+  return /@/.test(line) || /(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/.test(line);
+}
+
+function looksLikeProjectHeader(line, isBullet) {
+  if (isBullet) return false;
+  const s = line.trim();
+  if (!s) return false;
+  // Wrapped continuation lines start lowercase or end with a sentence period
+  if (/^[a-z]/.test(s)) return false;
+  if (/\.\s*$/.test(s)) return false;
+  if (s.length > 105) return false;
+  // Strong project title signals: "VOLTIX | ...", "TASKORA — ...", or ALL-CAPS project code at start
+  if (/^[A-Z0-9][A-Za-z0-9 &.+()-]{1,40}\s*[|—–]\s+.+/.test(s)) return true;
+  if (/^[A-Z]{3,18}(?:\s*[-–—|:]|\s+[A-Z])/.test(s)) return true;
+  return false;
+}
+
 function parseResumeText(rawText, embeddedLinks = []) {
   const lines = rawText
     .replace(/\r/g, '\n')
@@ -38,7 +56,8 @@ function parseResumeText(rawText, embeddedLinks = []) {
   const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   const phoneMatch = rawText.match(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/);
 
-  const textLinks = rawText.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in\/[^\s|,)]+|github\.com\/[^\s|,)]+)/gi) || [];
+  const textLinks =
+    rawText.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in\/[^\s|,)]+|github\.com\/[^\s|,)]+)/gi) || [];
   const allLinks = Array.from(
     new Set(
       [...embeddedLinks, ...textLinks]
@@ -47,7 +66,6 @@ function parseResumeText(rawText, embeddedLinks = []) {
     )
   );
 
-  // Pick first non-contact line as candidate name
   const guessedName =
     lines.find(
       (l) =>
@@ -56,48 +74,64 @@ function parseResumeText(rawText, embeddedLinks = []) {
         !/@|\d{5}|linkedin|github|resume|curriculum|objective|summary/i.test(l)
     ) || '';
 
-  const sectionMap = {
-    edu: [],
-    skills: [],
-    exp: [],
-    projects: [],
-    certs: [],
-  };
-
+  const sectionMap = { edu: [], skills: [], exp: [], projects: [], certs: [] };
   let current = '';
+
   for (const line of lines) {
     const low = line.toLowerCase().replace(/[:\-–|]/g, '').trim();
     if (/^(education|academic|qualifications)$/.test(low)) { current = 'edu'; continue; }
     if (/^(skills|technical skills|core skills|technologies|tools)$/.test(low)) { current = 'skills'; continue; }
     if (/^(experience|internship|internships|industrial training|work experience|training)$/.test(low)) { current = 'exp'; continue; }
     if (/^(projects|academic projects|key projects|personal projects)$/.test(low)) { current = 'projects'; continue; }
-    if (/^(certifications|certificates|achievements|awards|honors|publications)$/.test(low)) { current = 'certs'; continue; }
+    if (/^(certifications|certificates|achievements|awards|honors|publications|certifications achievements)$/.test(low)) { current = 'certs'; continue; }
     if (/^(summary|objective|profile|declaration|languages|hobbies|interests|references)$/.test(low)) { current = ''; continue; }
+
+    // Never leak contact footer lines into sections
+    if (current && isContactFooterLine(line)) continue;
     if (current && sectionMap[current]) sectionMap[current].push(line);
   }
 
-  // Build up to 5 project items cleanly by merging wrapped lines
+  // Merge wrapped lines cleanly inside each single project
   const parsedProjects = [];
   let buf = null;
   for (const line of sectionMap.projects) {
     const isBullet = /^([•\-–*]|\d+\.)\s*/.test(line);
     const clean = line.replace(/^([•\-–*]|\d+\.)\s*/, '').trim();
     if (!clean) continue;
-    if (!isBullet && clean.length <= 95 && (!buf || buf.desc.length > 0)) {
+
+    if (looksLikeProjectHeader(line, isBullet)) {
       if (buf) parsedProjects.push(buf);
-      const parts = clean.split(/\s*[|•—–-]\s*/);
+      const parts = clean.split(/\s*[|—–]\s*/);
       buf = {
         title: parts[0].trim(),
-        tech: parts.slice(1).join(', ').trim(),
+        tech: parts.slice(1).join(' | ').trim(),
         desc: '',
       };
     } else if (buf) {
-      buf.desc = buf.desc ? `${buf.desc} ${clean}` : clean;
+      if (isBullet) {
+        buf.desc = buf.desc ? `${buf.desc}\n${clean}` : clean;
+      } else {
+        // Wrapped continuation line — join to previous sentence!
+        buf.desc = buf.desc ? `${buf.desc} ${clean}` : clean;
+      }
     } else {
       buf = { title: clean.slice(0, 60), tech: '', desc: clean };
     }
   }
   if (buf) parsedProjects.push(buf);
+
+  // Merge wrapped certification lines
+  const mergedCerts = [];
+  for (const line of sectionMap.certs) {
+    const isBullet = /^([•\-–*]|\d+\.)\s*/.test(line);
+    const clean = line.replace(/^([•\-–*]|\d+\.)\s*/, '').trim();
+    if (!clean) continue;
+    if (!isBullet && mergedCerts.length > 0 && /^[a-z]/.test(clean)) {
+      mergedCerts[mergedCerts.length - 1] += ` ${clean}`;
+    } else {
+      mergedCerts.push(clean);
+    }
+  }
 
   return {
     name: guessedName,
@@ -107,8 +141,8 @@ function parseResumeText(rawText, embeddedLinks = []) {
     edu: sectionMap.edu.join('\n'),
     skills: sectionMap.skills.join(', '),
     internship: sectionMap.exp.join('\n'),
-    certs: sectionMap.certs.join('\n'),
-    projects: parsedProjects.slice(0, 5),
+    certs: mergedCerts.join('\n'),
+    projects: parsedProjects.slice(0, 6),
   };
 }
 
@@ -191,7 +225,7 @@ export default function ResumeStudioPage() {
       setProjects(parsed.projects);
       setAiResult(null);
       setUploadMsg(
-        `Uploaded "${file.name}" — parsed contact details, ${parsed.links ? 'links, ' : ''}${parsed.projects.length} project(s). Verify & click Rebuild.`
+        `Uploaded "${file.name}" — found ${parsed.projects.length} project(s). Now click "Rebuild Resume with AI" to tailor Skills & Projects to your target job.`
       );
     } catch (err) {
       setUploadMsg('Could not read this file. Try a text-based PDF or .TXT file.');
@@ -203,7 +237,7 @@ export default function ResumeStudioPage() {
     const s1 = reqSkills[0] || 'Core Fundamentals';
     const s2 = reqSkills[1] || 'Automation';
     const s3 = reqSkills[2] || 'Testing';
-    const blueprints = [
+    return [
       {
         title: `${role} Monitoring & Diagnostics Dashboard`,
         tech: reqSkills.slice(0, 4).join(', ') || 'Python, SQL, Reporting',
@@ -268,7 +302,6 @@ export default function ResumeStudioPage() {
         ],
       },
     ];
-    return blueprints;
   }
 
   async function handleRebuild() {
@@ -293,7 +326,7 @@ export default function ResumeStudioPage() {
       const json = await res.json();
       if (json.data) {
         setAiResult(json.data);
-        setStatusMsg('Tailored with Gemini AI! Review the preview and download PDF #1 and PDF #2.');
+        setStatusMsg('Tailored with Gemini AI! Download PDF #1 (ATS Resume) and PDF #2 (Project Guide).');
       } else {
         setAiResult({
           atsScore: 86,
@@ -306,7 +339,7 @@ export default function ResumeStudioPage() {
           keptProjects: [],
           newProjectBlueprints: buildLocalThreeProjects(jobTitle, reqSkills),
         });
-        setStatusMsg('Rebuilt with 3 tailored role-matched projects (Gemini key not active yet — using structured template).');
+        setStatusMsg('Rebuilt with 3 tailored role-matched projects (using structured template).');
       }
     } catch (e) {
       setAiResult({
@@ -389,7 +422,10 @@ export default function ResumeStudioPage() {
       ...kept.map((p) => ({ title: p.title, tech: p.tech, bullets: p.bullets || [] })),
       ...added.map((p) => ({ title: p.title, tech: p.tech, bullets: p.bullets || [] })),
     ];
-    (allProjs.length ? allProjs : projects.map((p) => ({ ...p, bullets: [p.desc] }))).forEach((p) => {
+    (allProjs.length
+      ? allProjs
+      : projects.map((p) => ({ ...p, bullets: (p.desc || '').split('\n').filter(Boolean) }))
+    ).forEach((p) => {
       addText(`${p.title}${p.tech ? ` | ${p.tech}` : ''}`, 10, true, 1);
       (p.bullets || []).filter(Boolean).forEach((b) => addText(`• ${b}`, 9.6, false, 1.5, 10));
       y += 3;
@@ -489,6 +525,16 @@ export default function ResumeStudioPage() {
           <textarea value={jobDesc} onChange={(e) => setJobDesc(e.target.value)} rows={2} placeholder="Paste short Job Description here..." className="w-full px-3 py-2 rounded-lg bg-slate-100" />
         </div>
 
+        <button
+          type="button"
+          onClick={handleRebuild}
+          disabled={busy}
+          className="w-full py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center justify-center gap-2 disabled:opacity-60"
+        >
+          <Cpu className="w-4 h-4" /> {busy ? 'Tailoring...' : 'Rebuild Resume with AI (3 Strong Projects)'}
+        </button>
+        {statusMsg && <p className="text-[11px] font-semibold text-indigo-700">{statusMsg}</p>}
+
         <div className="space-y-2 text-xs pt-2 border-t border-slate-100">
           <p className="font-bold text-slate-700">Your Details (preserved verbatim)</p>
           <div className="grid grid-cols-2 gap-2">
@@ -551,16 +597,6 @@ export default function ResumeStudioPage() {
             </div>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={handleRebuild}
-          disabled={busy}
-          className="w-full py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center justify-center gap-2 disabled:opacity-60"
-        >
-          <Cpu className="w-4 h-4" /> {busy ? 'Tailoring...' : 'Rebuild Resume with AI (3 Strong Projects)'}
-        </button>
-        {statusMsg && <p className="text-[11px] font-semibold text-indigo-700">{statusMsg}</p>}
       </div>
 
       {/* Right Preview & Dual-PDF Downloads */}
@@ -637,7 +673,10 @@ export default function ResumeStudioPage() {
               Key Projects ({allPreviewProjects.length || projects.length})
             </h3>
             <div className="space-y-2.5 text-xs">
-              {(allPreviewProjects.length ? allPreviewProjects : projects.map((p) => ({ ...p, bullets: [p.desc] }))).map((p, idx) => (
+              {(allPreviewProjects.length
+                ? allPreviewProjects
+                : projects.map((p) => ({ ...p, bullets: (p.desc || '').split('\n').filter(Boolean) }))
+              ).map((p, idx) => (
                 <div key={idx}>
                   <p className="font-bold">
                     {p.title || 'Untitled Project'} {p.tech && <span className="font-normal italic">| {p.tech}</span>}

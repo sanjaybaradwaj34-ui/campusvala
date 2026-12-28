@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, ExternalLink, Wand2, Bookmark, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Search, ExternalLink, Wand2, Bookmark, ShieldCheck, RefreshCw, AlertTriangle } from 'lucide-react';
 
 const CATEGORIES = [
   'ALL',
@@ -21,34 +21,77 @@ export default function JobExplorerPage() {
   const [jobs, setJobs] = useState([]);
   const [source, setSource] = useState('');
   const [hasKeys, setHasKeys] = useState(false);
+  const [jsearchStatus, setJsearchStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [city, setCity] = useState('ALL');
   const [category, setCategory] = useState('ALL');
-  const [branch, setBranch] = useState('EEE');
-  const [cgpa, setCgpa] = useState(8.0);
+  const [branch, setBranch] = useState('ALL');
+  const [cgpa, setCgpa] = useState(7.0);
   const [savedIds, setSavedIds] = useState({});
+
+  useEffect(() => {
+    try {
+      const savedBranch = localStorage.getItem('campusvala_branch');
+      const savedCgpa = localStorage.getItem('campusvala_cgpa');
+      if (savedBranch) setBranch(savedBranch);
+      if (savedCgpa) setCgpa(parseFloat(savedCgpa) || 7.0);
+    } catch (e) {}
+    loadJobs('fresher engineer', 'ALL');
+  }, []);
 
   async function loadJobs(qText = 'fresher engineer', loc = city) {
     setLoading(true);
     try {
-      const res = await fetch(`/api/jobs?q=${encodeURIComponent(qText || 'fresher')}&city=${encodeURIComponent(loc)}`);
+      const res = await fetch(
+        `/api/jobs?q=${encodeURIComponent(qText || 'fresher')}&city=${encodeURIComponent(loc)}&_t=${Date.now()}`
+      );
       const data = await res.json();
       setJobs(data.jobs || []);
       setSource(data.source || '');
       setHasKeys(Boolean(data.hasApiKeys));
+      setJsearchStatus(data.jsearchStatus || '');
     } catch (e) {
       setJobs([]);
     }
     setLoading(false);
   }
 
-  useEffect(() => {
-    loadJobs();
-  }, []);
+  function handleBranchChange(val) {
+    setBranch(val);
+    try {
+      localStorage.setItem('campusvala_branch', val);
+    } catch (e) {}
+    // Automatically run a relevant search query for the chosen stream if using live JSearch
+    const queryMap = {
+      ALL: 'fresher engineer',
+      CSE: 'software engineer fresher',
+      EEE: 'electrical engineer fresher',
+      ECE: 'electronics embedded fresher',
+      MECH: 'mechanical engineer fresher',
+      CIVIL: 'civil engineer fresher',
+      OTHER: 'fresher graduate analyst support',
+    };
+    if (!search.trim()) {
+      loadJobs(queryMap[val] || 'fresher engineer', city);
+    }
+  }
+
+  function handleCgpaChange(val) {
+    const n = parseFloat(val) || 0;
+    setCgpa(n);
+    try {
+      localStorage.setItem('campusvala_cgpa', String(n));
+    } catch (e) {}
+  }
 
   const filtered = jobs.filter((j) => {
     if (category !== 'ALL' && j.category !== category) return false;
+    if (branch !== 'ALL') {
+      const branches = j.branches || [];
+      if (!branches.includes(branch) && !branches.includes('OTHER')) return false;
+      if (cgpa < (j.minCgpa || 6)) return false;
+    }
     if (city !== 'ALL' && !`${j.location}`.toLowerCase().includes(city.toLowerCase())) return false;
     if (search.trim()) {
       const hay = `${j.title} ${j.company} ${j.skills?.join(' ')} ${j.location}`.toLowerCase();
@@ -72,9 +115,9 @@ export default function JobExplorerPage() {
           <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-indigo-200">
             Live India Fresher Jobs • Direct Apply Links
           </span>
-          {!hasKeys && (
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200">
-              Fallback Mode — Add ADZUNA or JSEARCH keys in .env.local for all Indian MNCs & SMEs
+          {source === 'live-india-ats' && jsearchStatus && jsearchStatus !== 'not-configured' && (
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 flex items-center gap-1">
+              <AlertTriangle className="w-3.5 h-3.5" /> JSearch status: {jsearchStatus}
             </span>
           )}
         </div>
@@ -100,7 +143,10 @@ export default function JobExplorerPage() {
           </div>
           <select
             value={city}
-            onChange={(e) => setCity(e.target.value)}
+            onChange={(e) => {
+              setCity(e.target.value);
+              loadJobs(search || 'fresher engineer', e.target.value);
+            }}
             className="px-4 py-3 rounded-xl text-sm font-medium text-slate-900 bg-white"
           >
             <option value="ALL">All India</option>
@@ -116,18 +162,23 @@ export default function JobExplorerPage() {
             type="submit"
             className="px-5 py-3 rounded-xl text-sm font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition flex items-center justify-center gap-1.5"
           >
-            <RefreshCw className="w-4 h-4" /> Search Live
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Search Live
           </button>
         </form>
       </section>
 
-      {/* Quick Eligibility Bar */}
+      {/* Quick Eligibility Bar + Reload */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-bold text-slate-700 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" /> Eligibility Filter:
+            <ShieldCheck className="w-4 h-4 text-emerald-600" /> Stream / Eligibility:
           </span>
-          <select value={branch} onChange={(e) => setBranch(e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-slate-100 font-semibold">
+          <select
+            value={branch}
+            onChange={(e) => handleBranchChange(e.target.value)}
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 font-semibold"
+          >
+            <option value="ALL">All Streams</option>
             <option value="CSE">CSE / IT</option>
             <option value="EEE">EEE</option>
             <option value="ECE">ECE</option>
@@ -143,13 +194,20 @@ export default function JobExplorerPage() {
               max="10"
               step="0.1"
               value={cgpa}
-              onChange={(e) => setCgpa(parseFloat(e.target.value) || 0)}
+              onChange={(e) => handleCgpaChange(e.target.value)}
               className="w-12 bg-white px-1.5 py-0.5 rounded text-center"
             />
           </label>
+          <button
+            type="button"
+            onClick={() => loadJobs(search || 'fresher engineer', city)}
+            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold flex items-center gap-1 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Reload Jobs
+          </button>
         </div>
         <span className="text-slate-500 font-semibold">
-          Showing {filtered.length} live roles {source ? `(${source})` : ''}
+          Showing {filtered.length} India roles {source ? `(${source})` : ''}
         </span>
       </div>
 
@@ -171,23 +229,23 @@ export default function JobExplorerPage() {
       {/* Jobs Grid */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm font-semibold text-slate-500">
-          Loading live fresher jobs...
+          Loading live India fresher jobs...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
-          No jobs matched these filters. Try searching a broader keyword or switching to All Roles.
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500 space-y-2">
+          <p className="font-semibold text-slate-700">No jobs matched this exact stream & filter.</p>
+          <p className="text-xs">Try clicking <strong>All Roles</strong> or <strong>Reload Jobs</strong>.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((job) => {
-            const eligible = cgpa >= (job.minCgpa || 6) && (job.branches?.includes(branch) || job.branches?.includes('OTHER'));
             const saved = Boolean(savedIds[job.id]);
             return (
               <article key={job.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${eligible ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                      {eligible ? 'Eligible Match' : 'Check Branch / CGPA'}
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                      {job.category}
                     </span>
                     <button
                       onClick={() => setSavedIds((prev) => ({ ...prev, [job.id]: !prev[job.id] }))}
