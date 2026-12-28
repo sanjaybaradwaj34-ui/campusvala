@@ -60,6 +60,14 @@ function inferBranches(cat) {
   return ['CSE', 'ECE', 'EEE', 'MECH', 'CIVIL', 'OTHER'];
 }
 
+function pickDirectApplyLink(item) {
+  if (Array.isArray(item.apply_options) && item.apply_options.length > 0) {
+    const direct = item.apply_options.find((opt) => opt?.is_direct && opt?.apply_link);
+    if (direct) return direct.apply_link;
+  }
+  return item.job_apply_link || item.apply_link || '';
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get('q') || 'fresher engineer').trim();
@@ -70,53 +78,14 @@ export async function GET(request) {
   let source = 'live-india-ats';
   let jsearchStatus = 'not-configured';
 
-  // 1. Primary: Adzuna India API (optional if configured)
-  const adzunaId = (process.env.ADZUNA_APP_ID || '').trim();
-  const adzunaKey = (process.env.ADZUNA_APP_KEY || '').trim();
-  if (adzunaId && adzunaKey) {
-    try {
-      const what = encodeURIComponent(`${query} fresher OR graduate OR junior OR intern`);
-      const whereParam = city && city !== 'ALL' && city !== 'Remote' ? `&where=${encodeURIComponent(city)}` : '';
-      const url = `https://api.adzuna.com/v1/api/jobs/in/search/${page}?app_id=${adzunaId}&app_key=${adzunaKey}&results_per_page=30&what=${what}${whereParam}&content-type=application/json`;
-      const res = await fetch(url, { next: { revalidate: 900 } });
-      if (res.ok) {
-        const data = await res.json();
-        source = 'adzuna-india';
-        (data.results || []).forEach((item) => {
-          if (!item.redirect_url || SENIOR_BLOCKLIST.test(item.title || '')) return;
-          const cat = classifyCategory(item.title, item.description);
-          jobs.push({
-            id: `adz_${item.id}`,
-            title: item.title,
-            company: item.company?.display_name || 'Hiring Company',
-            category: cat,
-            location: item.location?.display_name || city || 'India',
-            salary: item.salary_min
-              ? `₹${Math.round(item.salary_min / 100000)}L – ₹${Math.round((item.salary_max || item.salary_min) / 100000)}L`
-              : 'As per company norms',
-            postedAt: item.created || new Date().toISOString(),
-            batches: [2025, 2026, 2027],
-            branches: inferBranches(cat),
-            minCgpa: 6.0,
-            skills: inferSkills(item.title, item.description, cat),
-            applyUrl: item.redirect_url,
-            desc: (item.description || '').replace(/<[^>]+>/g, '').slice(0, 320),
-          });
-        });
-      }
-    } catch (e) {
-      console.error('Adzuna fetch error:', e.message);
-    }
-  }
-
-  // 2. JSearch RapidAPI (v5 uses /search-v2; automatically falls back to /search if needed)
+  // 1. Primary: JSearch RapidAPI v5 (/search-v2 returns data.jobs!)
   const jsearchKey = (process.env.RAPIDAPI_JSEARCH_KEY || '').trim();
-  if (jobs.length === 0 && jsearchKey) {
+  if (jsearchKey) {
     const targetLoc = city && city !== 'ALL' ? city : 'India';
-    const qStr = encodeURIComponent(`${query} in ${targetLoc}`);
+    const qStr = encodeURIComponent(`${query} jobs in ${targetLoc}`);
     const endpoints = [
-      `https://jsearch.p.rapidapi.com/search-v2?query=${qStr}&num_pages=1&country=in&date_posted=month`,
-      `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=1&country=in&date_posted=month`,
+      `https://jsearch.p.rapidapi.com/search-v2?query=${qStr}&num_pages=2&country=in&date_posted=all`,
+      `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=2&country=in&date_posted=all`,
     ];
 
     for (const url of endpoints) {
@@ -126,7 +95,8 @@ export async function GET(request) {
             'X-RapidAPI-Key': jsearchKey,
             'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
           },
-          cache: 'no-store',
+          // Cache for 1 hour so sharing with friends saves free monthly quota
+          next: { revalidate: 3600 },
         });
 
         if (res.status === 404) {
@@ -136,30 +106,46 @@ export async function GET(request) {
 
         if (res.ok) {
           const data = await res.json();
-          const rows = Array.isArray(data?.data) ? data.data : [];
+          // JSearch v5 /search-v2 puts postings in data.jobs (v1 used data array)
+          const rows = Array.isArray(data?.data)
+            ? data.data
+            : Array.isArray(data?.data?.jobs)
+              ? data.data.jobs
+              : Array.isArray(data?.jobs)
+                ? data.jobs
+                : [];
+
           if (rows.length === 0) {
-            jsearchStatus = 'ok-empty';
+            const keys = Object.keys(data?.data || data || {}).join(',');
+            jsearchStatus = `ok-empty (keys: ${keys || 'none'})`;
           } else {
             jsearchStatus = `ok-${rows.length}`;
             source = 'jsearch-india';
-            rows.forEach((item) => {
-              if (!item.job_apply_link || SENIOR_BLOCKLIST.test(item.job_title || '')) return;
-              const loc = [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'India';
-              const cat = classifyCategory(item.job_title, item.job_description);
+            rows.forEach((item, idx) => {
+              const applyUrl = pickDirectApplyLink(item);
+              const title = item.job_title || item.title || '';
+              if (!applyUrl || !title) return;
+              if (SENIOR_BLOCKLIST.test(title)) return;
+              const desc = item.job_description || item.description || '';
+              const loc =
+                [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') ||
+                item.job_location ||
+                targetLoc;
+              const cat = classifyCategory(title, desc);
               jobs.push({
-                id: `js_${item.job_id}`,
-                title: item.job_title,
-                company: item.employer_name || 'Hiring Company',
+                id: `js_${item.job_id || idx}`,
+                title,
+                company: item.employer_name || item.company_name || 'Hiring Company',
                 category: cat,
                 location: loc,
-                salary: item.job_is_remote ? 'Remote • India' : 'Direct Apply Listing',
+                salary: item.job_is_remote ? 'Remote • India' : item.job_publisher ? `Via ${item.job_publisher}` : 'Direct Apply',
                 postedAt: item.job_posted_at_datetime_utc || new Date().toISOString(),
                 batches: [2025, 2026, 2027],
                 branches: inferBranches(cat),
                 minCgpa: 6.0,
-                skills: inferSkills(item.job_title, item.job_description, cat),
-                applyUrl: item.job_apply_link,
-                desc: (item.job_description || '').slice(0, 320),
+                skills: inferSkills(title, desc, cat),
+                applyUrl,
+                desc: String(desc).slice(0, 320),
               });
             });
           }
@@ -175,7 +161,7 @@ export async function GET(request) {
     }
   }
 
-  // 3. Fallback: Live Greenhouse India ATS boards — STRICT INDIA ONLY
+  // 2. Fallback: Live Greenhouse India ATS boards (India only)
   if (jobs.length === 0) {
     const boards = [
       { token: 'razorpay', name: 'Razorpay' },
@@ -233,7 +219,7 @@ export async function GET(request) {
 
   return NextResponse.json({
     source,
-    hasApiKeys: Boolean((adzunaId && adzunaKey) || jsearchKey),
+    hasApiKeys: Boolean(jsearchKey),
     jsearchStatus,
     count: jobs.length,
     jobs,
