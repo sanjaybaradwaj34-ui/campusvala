@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, ExternalLink, Wand2, Bookmark, ShieldCheck, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Search, ExternalLink, Wand2, Bookmark, ShieldCheck, RefreshCw, AlertTriangle, Building2 } from 'lucide-react';
 
 const CATEGORIES = [
   'ALL',
@@ -16,11 +16,26 @@ const CATEGORIES = [
   'Banking & Finance',
 ];
 
+const FEATURED_COMPANIES = [
+  { name: 'TCS', url: 'https://www.tcs.com/careers/india', query: 'TCS fresher' },
+  { name: 'Infosys', url: 'https://www.infosys.com/careers/', query: 'Infosys fresher' },
+  { name: 'Wipro', url: 'https://careers.wipro.com/', query: 'Wipro fresher' },
+  { name: 'Deloitte', url: 'https://usijobs.deloitte.com/en_US/careersUSI', query: 'Deloitte India fresher' },
+  { name: 'Capgemini', url: 'https://www.capgemini.com/in-en/careers/', query: 'Capgemini India fresher' },
+  { name: 'ABB', url: 'https://careers.abb/global/en/home', query: 'ABB India graduate' },
+  { name: 'Siemens', url: 'https://jobs.siemens.com/', query: 'Siemens India fresher' },
+  { name: 'Schneider Electric', url: 'https://www.se.com/in/en/about-us/careers/overview/', query: 'Schneider Electric India' },
+  { name: 'BHEL', url: 'https://www.bhel.com/career-bhel', query: 'BHEL trainee' },
+  { name: 'Amazon India', url: 'https://jobs.amazon.in/', query: 'Amazon India fresher' },
+  { name: 'Genpact', url: 'https://www.genpact.com/careers', query: 'Genpact India fresher' },
+  { name: 'HDFC Bank', url: 'https://www.hdfc.bank.in/careers', query: 'HDFC Bank fresher' },
+  { name: 'ICICI Bank', url: 'https://www.icicicareers.com/', query: 'ICICI Bank fresher' },
+];
+
 export default function JobExplorerPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState([]);
   const [source, setSource] = useState('');
-  const [hasKeys, setHasKeys] = useState(false);
   const [jsearchStatus, setJsearchStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -49,7 +64,6 @@ export default function JobExplorerPage() {
       const data = await res.json();
       setJobs(data.jobs || []);
       setSource(data.source || '');
-      setHasKeys(Boolean(data.hasApiKeys));
       setJsearchStatus(data.jsearchStatus || '');
     } catch (e) {
       setJobs([]);
@@ -62,14 +76,13 @@ export default function JobExplorerPage() {
     try {
       localStorage.setItem('campusvala_branch', val);
     } catch (e) {}
-    // Automatically run a relevant search query for the chosen stream if using live JSearch
     const queryMap = {
       ALL: 'fresher engineer',
       CSE: 'software engineer fresher',
-      EEE: 'electrical engineer fresher',
-      ECE: 'electronics embedded fresher',
-      MECH: 'mechanical engineer fresher',
-      CIVIL: 'civil engineer fresher',
+      EEE: 'electrical engineer graduate trainee',
+      ECE: 'electronics embedded engineer fresher',
+      MECH: 'mechanical engineer graduate trainee',
+      CIVIL: 'civil engineer graduate trainee',
       OTHER: 'fresher graduate analyst support',
     };
     if (!search.trim()) {
@@ -113,7 +126,7 @@ export default function JobExplorerPage() {
       <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-indigo-200">
-            Live India Fresher Jobs • Direct Apply Links
+            Live India Fresher Jobs • Direct Company Links (No BeBee Spam)
           </span>
           {source === 'live-india-ats' && jsearchStatus && jsearchStatus !== 'not-configured' && (
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 flex items-center gap-1">
@@ -167,6 +180,29 @@ export default function JobExplorerPage() {
         </form>
       </section>
 
+      {/* Official Indian MNC & Core Company Portals */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+            <Building2 className="w-4 h-4 text-indigo-600" /> Top Indian MNC & Core Engineering Official Career Portals
+          </h2>
+          <span className="text-[11px] text-slate-400 hidden sm:inline">Click a company to open its official site</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {FEATURED_COMPANIES.map((co) => (
+            <a
+              key={co.name}
+              href={co.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-800 hover:text-indigo-700 transition flex items-center gap-1"
+            >
+              {co.name} <ExternalLink className="w-3 h-3 opacity-60" />
+            </a>
+          ))}
+        </div>
+      </section>
+
       {/* Quick Eligibility Bar + Reload */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm text-xs">
         <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +243,7 @@ export default function JobExplorerPage() {
           </button>
         </div>
         <span className="text-slate-500 font-semibold">
-          Showing {filtered.length} India roles {source ? `(${source})` : ''}
+          Showing {filtered.length} verified India roles {source ? `(${source})` : ''}
         </span>
       </div>
 

@@ -3,6 +3,12 @@ import { NextResponse } from 'next/server';
 const SENIOR_BLOCKLIST =
   /\b(senior|sr\.?|lead|principal|staff|director|vp|vice president|head of|manager|architect|chief|partner|distinguished|enterprise|federal|fed civilian|disa|dod|dow)\b/i;
 
+const SPAM_AGGREGATOR_HOSTS =
+  /(bebee\.com|myinternship|jobrapido|jooble|talent\.com|careerjet|snagajob|learn4good|clickindia|trabajo\.org|neuvoo|whatjobs|adzuna)/i;
+
+const EXCLUDE_PUBLISHERS =
+  'BeBee,Jobrapido,Jooble,MyInternship,MyInternships,SimplyHired,Talent.com,Careerjet,Learn4Good,Snagajob,Trabajo,WhatJobs';
+
 const INDIA_LOCATION_ALLOW =
   /\b(india|ind|bengaluru|bangalore|hyderabad|pune|chennai|noida|gurgaon|gurugram|mumbai|new delhi|delhi|kolkata|ahmedabad|kochi|jaipur|indore|coimbatore|visakhapatnam|bhubaneswar|trivandrum|thiruvananthapuram|chandigarh|nagpur|vadodara|surat|mysuru|mysore)\b/i;
 
@@ -60,12 +66,26 @@ function inferBranches(cat) {
   return ['CSE', 'ECE', 'EEE', 'MECH', 'CIVIL', 'OTHER'];
 }
 
-function pickDirectApplyLink(item) {
-  if (Array.isArray(item.apply_options) && item.apply_options.length > 0) {
-    const direct = item.apply_options.find((opt) => opt?.is_direct && opt?.apply_link);
-    if (direct) return direct.apply_link;
+function pickCleanApplyLink(item) {
+  const options = Array.isArray(item.apply_options) ? item.apply_options : [];
+  // 1. Always prefer employer's own direct career site (is_direct: true) and non-spam
+  const direct = options.find(
+    (opt) => opt?.is_direct && opt?.apply_link && !SPAM_AGGREGATOR_HOSTS.test(opt.apply_link)
+  );
+  if (direct) return { url: direct.apply_link, label: 'Official Company Site' };
+
+  // 2. Otherwise pick a clean reputable option (skip BeBee / MyInternship / Jooble / etc.)
+  const cleanOpt = options.find(
+    (opt) => opt?.apply_link && !SPAM_AGGREGATOR_HOSTS.test(opt.apply_link)
+  );
+  if (cleanOpt) return { url: cleanOpt.apply_link, label: cleanOpt.publisher ? `Via ${cleanOpt.publisher}` : 'Direct Apply' };
+
+  // 3. Fallback to primary link only if it's not a spammy aggregator
+  const primary = item.job_apply_link || item.apply_link || '';
+  if (primary && !SPAM_AGGREGATOR_HOSTS.test(primary)) {
+    return { url: primary, label: item.job_publisher ? `Via ${item.job_publisher}` : 'Direct Apply' };
   }
-  return item.job_apply_link || item.apply_link || '';
+  return null;
 }
 
 export async function GET(request) {
@@ -78,14 +98,14 @@ export async function GET(request) {
   let source = 'live-india-ats';
   let jsearchStatus = 'not-configured';
 
-  // 1. Primary: JSearch RapidAPI v5 (/search-v2 returns data.jobs!)
   const jsearchKey = (process.env.RAPIDAPI_JSEARCH_KEY || '').trim();
   if (jsearchKey) {
     const targetLoc = city && city !== 'ALL' ? city : 'India';
     const qStr = encodeURIComponent(`${query} jobs in ${targetLoc}`);
+    const excl = encodeURIComponent(EXCLUDE_PUBLISHERS);
     const endpoints = [
-      `https://jsearch.p.rapidapi.com/search-v2?query=${qStr}&num_pages=2&country=in&date_posted=all`,
-      `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=2&country=in&date_posted=all`,
+      `https://jsearch.p.rapidapi.com/search-v2?query=${qStr}&num_pages=2&country=in&date_posted=all&exclude_job_publishers=${excl}`,
+      `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=2&country=in&date_posted=all&exclude_job_publishers=${excl}`,
     ];
 
     for (const url of endpoints) {
@@ -95,7 +115,6 @@ export async function GET(request) {
             'X-RapidAPI-Key': jsearchKey,
             'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
           },
-          // Cache for 1 hour so sharing with friends saves free monthly quota
           next: { revalidate: 3600 },
         });
 
@@ -106,7 +125,6 @@ export async function GET(request) {
 
         if (res.ok) {
           const data = await res.json();
-          // JSearch v5 /search-v2 puts postings in data.jobs (v1 used data array)
           const rows = Array.isArray(data?.data)
             ? data.data
             : Array.isArray(data?.data?.jobs)
@@ -122,9 +140,9 @@ export async function GET(request) {
             jsearchStatus = `ok-${rows.length}`;
             source = 'jsearch-india';
             rows.forEach((item, idx) => {
-              const applyUrl = pickDirectApplyLink(item);
+              const chosen = pickCleanApplyLink(item);
               const title = item.job_title || item.title || '';
-              if (!applyUrl || !title) return;
+              if (!chosen || !title) return;
               if (SENIOR_BLOCKLIST.test(title)) return;
               const desc = item.job_description || item.description || '';
               const loc =
@@ -138,13 +156,13 @@ export async function GET(request) {
                 company: item.employer_name || item.company_name || 'Hiring Company',
                 category: cat,
                 location: loc,
-                salary: item.job_is_remote ? 'Remote • India' : item.job_publisher ? `Via ${item.job_publisher}` : 'Direct Apply',
+                salary: item.job_is_remote ? `Remote • ${chosen.label}` : chosen.label,
                 postedAt: item.job_posted_at_datetime_utc || new Date().toISOString(),
                 batches: [2025, 2026, 2027],
                 branches: inferBranches(cat),
                 minCgpa: 6.0,
                 skills: inferSkills(title, desc, cat),
-                applyUrl,
+                applyUrl: chosen.url,
                 desc: String(desc).slice(0, 320),
               });
             });
@@ -161,7 +179,7 @@ export async function GET(request) {
     }
   }
 
-  // 2. Fallback: Live Greenhouse India ATS boards (India only)
+  // Fallback: Live Greenhouse India ATS boards (India only, direct employer links)
   if (jobs.length === 0) {
     const boards = [
       { token: 'razorpay', name: 'Razorpay' },
@@ -200,7 +218,7 @@ export async function GET(request) {
               company: b.name,
               category: cat,
               location: j.location?.name || 'India',
-              salary: 'Direct ATS Posting',
+              salary: 'Official Company Site',
               postedAt: j.updated_at || new Date().toISOString(),
               batches: [2025, 2026, 2027],
               branches: inferBranches(cat),
