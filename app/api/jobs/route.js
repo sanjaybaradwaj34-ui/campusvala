@@ -19,7 +19,7 @@ function isIndiaLocation(loc = '') {
 function classifyCategory(title = '', desc = '') {
   const t = `${title} ${desc}`.toLowerCase();
   if (/\b(intern|internship|trainee|apprentice|campus|graduate engineer)\b/.test(t)) return 'Internships';
-  if (/\b(electrical|power systems|plc|scada|embedded|firmware|vlsi|mechanical|civil engineer|civil engineering|autocad|solidworks|eee|ece|substation|switchgear)\b/.test(t)) return 'Core Engineering';
+  if (/\b(electrical|power systems|plc|scada|embedded|firmware|vlsi|mechanical|civil engineer|civil engineering|autocad|solidworks|eee|ece|substation|switchgear|pcb|matlab)\b/.test(t)) return 'Core Engineering';
   if (/\b(data analyst|data scientist|machine learning|analytics|power bi|business intelligence|ai|ml)\b/.test(t)) return 'Data & AI';
   if (/\b(sales|business development|account executive|inside sales|presales|bdr|sdr)\b/.test(t)) return 'Sales & BD';
   if (/\b(customer support|call centre|call center|voice process|technical support|service desk|helpdesk)\b/.test(t)) return 'Support & Call Centre';
@@ -37,6 +37,7 @@ function inferSkills(title = '', desc = '', cat = 'Software & IT') {
     ['plc', 'PLC'], ['scada', 'SCADA'], ['autocad', 'AutoCAD'], ['solidworks', 'SolidWorks'],
     ['embedded', 'Embedded C'], ['verilog', 'Verilog'], ['crm', 'CRM'], ['communication', 'Communication'],
     ['testing', 'QA / Testing'], ['rest', 'REST APIs'], ['data structures', 'Data Structures'],
+    ['pcb', 'PCB Design'], ['simulink', 'Simulink'], ['etap', 'ETAP'],
   ];
   const found = vocab.filter(([k]) => text.includes(k)).map(([, v]) => v);
   if (found.length >= 3) return found.slice(0, 6);
@@ -108,59 +109,73 @@ export async function GET(request) {
     }
   }
 
-  // 2. JSearch RapidAPI (Google Jobs India aggregator — direct apply links across MNCs, startups & SMEs)
+  // 2. JSearch RapidAPI (v5 uses /search-v2; automatically falls back to /search if needed)
   const jsearchKey = (process.env.RAPIDAPI_JSEARCH_KEY || '').trim();
   if (jobs.length === 0 && jsearchKey) {
-    try {
-      const targetLoc = city && city !== 'ALL' ? city : 'India';
-      const qStr = encodeURIComponent(`${query} in ${targetLoc}`);
-      const url = `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=1&country=in&date_posted=month`;
-      const res = await fetch(url, {
-        headers: {
-          'X-RapidAPI-Key': jsearchKey,
-          'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
-        },
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const rows = Array.isArray(data?.data) ? data.data : [];
-        if (rows.length === 0) {
-          jsearchStatus = 'ok-empty';
-        } else {
-          jsearchStatus = `ok-${rows.length}`;
-          source = 'jsearch-india';
-          rows.forEach((item) => {
-            if (!item.job_apply_link || SENIOR_BLOCKLIST.test(item.job_title || '')) return;
-            const loc = [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'India';
-            const cat = classifyCategory(item.job_title, item.job_description);
-            jobs.push({
-              id: `js_${item.job_id}`,
-              title: item.job_title,
-              company: item.employer_name || 'Hiring Company',
-              category: cat,
-              location: loc,
-              salary: item.job_is_remote ? 'Remote • India' : 'Direct Apply Listing',
-              postedAt: item.job_posted_at_datetime_utc || new Date().toISOString(),
-              batches: [2025, 2026, 2027],
-              branches: inferBranches(cat),
-              minCgpa: 6.0,
-              skills: inferSkills(item.job_title, item.job_description, cat),
-              applyUrl: item.job_apply_link,
-              desc: (item.job_description || '').slice(0, 320),
-            });
-          });
+    const targetLoc = city && city !== 'ALL' ? city : 'India';
+    const qStr = encodeURIComponent(`${query} in ${targetLoc}`);
+    const endpoints = [
+      `https://jsearch.p.rapidapi.com/search-v2?query=${qStr}&num_pages=1&country=in&date_posted=month`,
+      `https://jsearch.p.rapidapi.com/search?query=${qStr}&page=${page}&num_pages=1&country=in&date_posted=month`,
+    ];
+
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'X-RapidAPI-Key': jsearchKey,
+            'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
+          },
+          cache: 'no-store',
+        });
+
+        if (res.status === 404) {
+          jsearchStatus = `http-404 (${url.includes('search-v2') ? 'search-v2' : 'search'})`;
+          continue;
         }
-      } else {
-        const errBody = await res.text().catch(() => '');
-        jsearchStatus = `http-${res.status}: ${errBody.slice(0, 120)}`;
+
+        if (res.ok) {
+          const data = await res.json();
+          const rows = Array.isArray(data?.data) ? data.data : [];
+          if (rows.length === 0) {
+            jsearchStatus = 'ok-empty';
+          } else {
+            jsearchStatus = `ok-${rows.length}`;
+            source = 'jsearch-india';
+            rows.forEach((item) => {
+              if (!item.job_apply_link || SENIOR_BLOCKLIST.test(item.job_title || '')) return;
+              const loc = [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'India';
+              const cat = classifyCategory(item.job_title, item.job_description);
+              jobs.push({
+                id: `js_${item.job_id}`,
+                title: item.job_title,
+                company: item.employer_name || 'Hiring Company',
+                category: cat,
+                location: loc,
+                salary: item.job_is_remote ? 'Remote • India' : 'Direct Apply Listing',
+                postedAt: item.job_posted_at_datetime_utc || new Date().toISOString(),
+                batches: [2025, 2026, 2027],
+                branches: inferBranches(cat),
+                minCgpa: 6.0,
+                skills: inferSkills(item.job_title, item.job_description, cat),
+                applyUrl: item.job_apply_link,
+                desc: (item.job_description || '').slice(0, 320),
+              });
+            });
+          }
+          break;
+        } else {
+          const errBody = await res.text().catch(() => '');
+          jsearchStatus = `http-${res.status}: ${errBody.slice(0, 120)}`;
+          break;
+        }
+      } catch (e) {
+        jsearchStatus = `error: ${e.message}`;
       }
-    } catch (e) {
-      jsearchStatus = `error: ${e.message}`;
     }
   }
 
-  // 3. Fallback: Live Greenhouse India ATS boards — STRICT INDIA ONLY (zero US/Japan/Australia/Germany jobs!)
+  // 3. Fallback: Live Greenhouse India ATS boards — STRICT INDIA ONLY
   if (jobs.length === 0) {
     const boards = [
       { token: 'razorpay', name: 'Razorpay' },

@@ -36,11 +36,9 @@ function looksLikeProjectHeader(line, isBullet) {
   if (isBullet) return false;
   const s = line.trim();
   if (!s) return false;
-  // Wrapped continuation lines start lowercase or end with a sentence period
   if (/^[a-z]/.test(s)) return false;
   if (/\.\s*$/.test(s)) return false;
   if (s.length > 105) return false;
-  // Strong project title signals: "VOLTIX | ...", "TASKORA — ...", or ALL-CAPS project code at start
   if (/^[A-Z0-9][A-Za-z0-9 &.+()-]{1,40}\s*[|—–]\s+.+/.test(s)) return true;
   if (/^[A-Z]{3,18}(?:\s*[-–—|:]|\s+[A-Z])/.test(s)) return true;
   return false;
@@ -86,12 +84,10 @@ function parseResumeText(rawText, embeddedLinks = []) {
     if (/^(certifications|certificates|achievements|awards|honors|publications|certifications achievements)$/.test(low)) { current = 'certs'; continue; }
     if (/^(summary|objective|profile|declaration|languages|hobbies|interests|references)$/.test(low)) { current = ''; continue; }
 
-    // Never leak contact footer lines into sections
     if (current && isContactFooterLine(line)) continue;
     if (current && sectionMap[current]) sectionMap[current].push(line);
   }
 
-  // Merge wrapped lines cleanly inside each single project
   const parsedProjects = [];
   let buf = null;
   for (const line of sectionMap.projects) {
@@ -111,7 +107,6 @@ function parseResumeText(rawText, embeddedLinks = []) {
       if (isBullet) {
         buf.desc = buf.desc ? `${buf.desc}\n${clean}` : clean;
       } else {
-        // Wrapped continuation line — join to previous sentence!
         buf.desc = buf.desc ? `${buf.desc} ${clean}` : clean;
       }
     } else {
@@ -120,7 +115,6 @@ function parseResumeText(rawText, embeddedLinks = []) {
   }
   if (buf) parsedProjects.push(buf);
 
-  // Merge wrapped certification lines
   const mergedCerts = [];
   for (const line of sectionMap.certs) {
     const isBullet = /^([•\-–*]|\d+\.)\s*/.test(line);
@@ -144,6 +138,28 @@ function parseResumeText(rawText, embeddedLinks = []) {
     certs: mergedCerts.join('\n'),
     projects: parsedProjects.slice(0, 6),
   };
+}
+
+function getRelevantExistingProjects(existingProjects, jobTitle, jobSkills, jobDesc) {
+  const targetText = `${jobTitle} ${jobSkills} ${jobDesc}`.toLowerCase();
+  const rawTokens = targetText
+    .split(/[^a-z0-9+#]+/)
+    .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'from', 'that', 'this', 'skills', 'experience', 'knowledge', 'strong', 'work', 'teamwork', 'years', 'role', 'job'].includes(w));
+  const targetTokens = Array.from(new Set(rawTokens));
+
+  const isCoreElectricalJD = /electrical|eee|power systems|matlab|simulink|etap|autocad|pcb|plc|scada|switchgear|substation|transformer|motor|ev|battery|circuit|grid|inverter|solar/.test(targetText);
+  const coreRegex = /electrical|power|matlab|simulink|etap|autocad|pcb|plc|scada|switchgear|substation|transformer|motor|ev\b|battery|circuit|grid|inverter|solar|voltage|current|load flow|iot|embedded|arduino|esp32|microcontroller|sensor|hardware/;
+
+  return (existingProjects || []).filter((p) => {
+    const pText = `${p.title} ${p.tech} ${p.desc}`.toLowerCase();
+    if (!pText.trim()) return false;
+    let score = 0;
+    targetTokens.forEach((tok) => {
+      if (pText.includes(tok)) score++;
+    });
+    if (isCoreElectricalJD && coreRegex.test(pText)) return true;
+    return score >= 2;
+  });
 }
 
 export default function ResumeStudioPage() {
@@ -225,22 +241,23 @@ export default function ResumeStudioPage() {
       setProjects(parsed.projects);
       setAiResult(null);
       setUploadMsg(
-        `Uploaded "${file.name}" — found ${parsed.projects.length} project(s). Now click "Rebuild Resume with AI" to tailor Skills & Projects to your target job.`
+        `Uploaded "${file.name}" — found ${parsed.projects.length} project(s). Click "Rebuild Resume with AI" to keep relevant projects & fill up to 3.`
       );
     } catch (err) {
       setUploadMsg('Could not read this file. Try a text-based PDF or .TXT file.');
     }
   }
 
-  function buildLocalThreeProjects(titleStr, reqSkills) {
+  function buildLocalThreeProjects(titleStr, reqSkills, neededCount = 3) {
+    if (neededCount <= 0) return [];
     const role = (titleStr || 'Fresher Engineer').split('—')[0].trim();
     const s1 = reqSkills[0] || 'Core Fundamentals';
-    const s2 = reqSkills[1] || 'Automation';
+    const s2 = reqSkills[1] || 'Simulation';
     const s3 = reqSkills[2] || 'Testing';
-    return [
+    const pool = [
       {
         title: `${role} Monitoring & Diagnostics Dashboard`,
-        tech: reqSkills.slice(0, 4).join(', ') || 'Python, SQL, Reporting',
+        tech: reqSkills.slice(0, 4).join(', ') || 'MATLAB, Simulation, Reporting',
         difficulty: 'Weekend Build (8–12 hrs)',
         problem: `Teams hiring for ${role} need reliable visibility into live metrics, threshold alerts, and clean audit logs.`,
         architecture: 'Data Input -> Validation & Rules Engine -> Analytics Dashboard -> Exportable Summary Report.',
@@ -262,13 +279,13 @@ export default function ResumeStudioPage() {
       },
       {
         title: `Automated ${s1} Workflow & Quality Checker`,
-        tech: reqSkills.slice(1, 5).join(', ') || 'Python, Git, Excel',
+        tech: reqSkills.slice(1, 5).join(', ') || 'AutoCAD, Testing, Documentation',
         difficulty: 'Weekend Build (10–14 hrs)',
         problem: `Manual ${role} workflows often introduce repetitive errors and slow turnaround times.`,
         architecture: 'Input Files / Logs -> Automated Parser -> Rule Checker -> Structured Output & Error Log.',
         steps: [
           'Map out the most repetitive manual check inside the target job description.',
-          `Script the automated validation workflow using ${s1} and ${s2}.`,
+          `Script or model the automated validation workflow using ${s1} and ${s2}.`,
           'Benchmark manual vs automated run time and publish sample output screenshots.',
         ],
         results: 'Standardizes quality checks and catches edge-case errors automatically.',
@@ -283,7 +300,7 @@ export default function ResumeStudioPage() {
       },
       {
         title: `${role} Capstone Case Study & Simulation`,
-        tech: reqSkills.slice(0, 3).join(', ') || 'Documentation, Testing, Analysis',
+        tech: reqSkills.slice(0, 3).join(', ') || 'Design, Analysis, Testing',
         difficulty: '1–2 Days (6–10 hrs)',
         problem: `Demonstrates practical readiness for entry-level ${role} responsibilities from day one.`,
         architecture: 'Requirement Spec -> Design / Simulation -> Performance Comparison -> Final Report.',
@@ -298,10 +315,39 @@ export default function ResumeStudioPage() {
           'Quantified trade-offs between reliability, accuracy, and execution time in a concise report.',
         ],
         interviewQA: [
-          { q: 'What would you improve next?', a: 'Adding automated CI checks, larger real-world datasets, and richer exception handling.' },
+          { q: 'What would you improve next?', a: 'Adding automated checks, larger real-world datasets, and richer fault handling.' },
         ],
       },
     ];
+    return pool.slice(0, neededCount);
+  }
+
+  function runSmartLocalFallback(reqSkills) {
+    const keptRaw = getRelevantExistingProjects(projects, jobTitle, jobSkills, jobDesc);
+    const keptProjects = keptRaw.map((p) => ({
+      title: p.title,
+      tech: p.tech,
+      bullets: (p.desc || '').split('\n').map((s) => s.trim()).filter(Boolean),
+    }));
+    const needed = Math.max(0, 3 - keptProjects.length);
+    const added = buildLocalThreeProjects(jobTitle, reqSkills, needed);
+
+    setAiResult({
+      atsScore: keptProjects.length >= 2 ? 90 : 85,
+      summary: `Engineering fresher targeting ${jobTitle} with foundation in ${reqSkills.slice(0, 6).join(', ') || skills}. Proven hands-on experience through ${keptProjects.length + added.length} domain-aligned technical projects ready for entry-level impact.`,
+      matchedSkills: reqSkills,
+      missingSkills: [],
+      recommendedSkillsOrder: Array.from(
+        new Set([...reqSkills, ...skills.split(',').map((s) => s.trim()).filter(Boolean)])
+      ).slice(0, 14),
+      keptProjects,
+      newProjectBlueprints: added,
+    });
+    setStatusMsg(
+      keptProjects.length > 0
+        ? `Kept ${keptProjects.length} matching project(s) from your resume${needed > 0 ? ` and added ${needed} tailored project(s)` : ''} (total: ${keptProjects.length + added.length}).`
+        : `Replaced irrelevant projects with ${added.length} tailored role-matched projects.`
+    );
   }
 
   async function handleRebuild() {
@@ -310,7 +356,7 @@ export default function ResumeStudioPage() {
       return;
     }
     setBusy(true);
-    setStatusMsg('Tailoring your Skills & Projects to the target job...');
+    setStatusMsg('Checking your existing projects and tailoring Skills & Projects...');
     const reqSkills = jobSkills.split(',').map((s) => s.trim()).filter(Boolean);
     try {
       const res = await fetch('/api/tailor-resume', {
@@ -326,34 +372,16 @@ export default function ResumeStudioPage() {
       const json = await res.json();
       if (json.data) {
         setAiResult(json.data);
-        setStatusMsg('Tailored with Gemini AI! Download PDF #1 (ATS Resume) and PDF #2 (Project Guide).');
+        const keptCount = (json.data.keptProjects || []).length;
+        const addedCount = (json.data.newProjectBlueprints || []).length;
+        setStatusMsg(
+          `Tailored with Gemini AI — kept ${keptCount} matching project(s) from your resume and added ${addedCount} tailored project(s).`
+        );
       } else {
-        setAiResult({
-          atsScore: 86,
-          summary: `Engineering fresher targeting ${jobTitle} with foundation in ${reqSkills.slice(0, 6).join(', ') || skills}. Focused on building reliable, well-documented technical projects ready for entry-level impact.`,
-          matchedSkills: reqSkills,
-          missingSkills: [],
-          recommendedSkillsOrder: Array.from(
-            new Set([...reqSkills, ...skills.split(',').map((s) => s.trim()).filter(Boolean)])
-          ).slice(0, 14),
-          keptProjects: [],
-          newProjectBlueprints: buildLocalThreeProjects(jobTitle, reqSkills),
-        });
-        setStatusMsg('Rebuilt with 3 tailored role-matched projects (using structured template).');
+        runSmartLocalFallback(reqSkills);
       }
     } catch (e) {
-      setAiResult({
-        atsScore: 84,
-        summary: `Engineering fresher targeting ${jobTitle} with foundation in ${reqSkills.slice(0, 6).join(', ') || skills}.`,
-        matchedSkills: reqSkills,
-        missingSkills: [],
-        recommendedSkillsOrder: Array.from(
-          new Set([...reqSkills, ...skills.split(',').map((s) => s.trim()).filter(Boolean)])
-        ).slice(0, 14),
-        keptProjects: [],
-        newProjectBlueprints: buildLocalThreeProjects(jobTitle, reqSkills),
-      });
-      setStatusMsg('Rebuilt locally with 3 tailored projects.');
+      runSmartLocalFallback(reqSkills);
     }
     setBusy(false);
   }
@@ -463,7 +491,7 @@ export default function ResumeStudioPage() {
 
     const added = aiResult?.newProjectBlueprints || [];
     if (!added.length) {
-      write('Click "Rebuild Resume with AI" first to generate your step-by-step project build and interview Q&A guide.', 10);
+      write('All existing projects from your resume already matched this target role! Review them carefully before your interview.', 10);
     } else {
       added.forEach((p, idx) => {
         write(`${idx + 1}. ${p.title} (${p.difficulty || 'Weekend Build'})`, 12, true, 3);
@@ -486,8 +514,8 @@ export default function ResumeStudioPage() {
   }
 
   const allPreviewProjects = [
-    ...(aiResult?.keptProjects || []).map((p) => ({ title: p.title, tech: p.tech, bullets: p.bullets || [] })),
-    ...(aiResult?.newProjectBlueprints || []).map((p) => ({ title: p.title, tech: p.tech, bullets: p.bullets || [] })),
+    ...(aiResult?.keptProjects || []).map((p) => ({ ...p, badge: 'Kept from your resume', bullets: p.bullets || [] })),
+    ...(aiResult?.newProjectBlueprints || []).map((p) => ({ ...p, badge: 'Added for this JD', bullets: p.bullets || [] })),
   ];
 
   return (
@@ -501,7 +529,6 @@ export default function ResumeStudioPage() {
           </span>
         </div>
 
-        {/* Upload Resume Box */}
         <label className="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-xl p-4 text-center cursor-pointer transition">
           <input type="file" accept=".pdf,.txt" onChange={handleFileUpload} className="hidden" />
           <Upload className="w-5 h-5 text-indigo-600 mx-auto mb-1" />
@@ -509,7 +536,7 @@ export default function ResumeStudioPage() {
             Upload Your Current Resume (PDF or TXT)
           </span>
           <span className="text-[11px] text-slate-500 block mt-0.5">
-            Keeps your name, contact, links, education, internship & certifications.
+            Keeps your name, contact, links, education, internship, certifications & matching projects.
           </span>
         </label>
         {uploadMsg && (
@@ -561,7 +588,7 @@ export default function ResumeStudioPage() {
             </button>
           </div>
           {projects.length === 0 && (
-            <p className="text-[11px] text-slate-400">Upload a resume or add projects here — irrelevant ones will be replaced so you get 3 strong role-matched projects.</p>
+            <p className="text-[11px] text-slate-400">Upload a resume or add projects here — matching ones are kept, irrelevant ones replaced.</p>
           )}
           {projects.map((p, i) => (
             <div key={i} className="p-2.5 rounded-xl border border-slate-200 space-y-1.5">
@@ -678,8 +705,20 @@ export default function ResumeStudioPage() {
                 : projects.map((p) => ({ ...p, bullets: (p.desc || '').split('\n').filter(Boolean) }))
               ).map((p, idx) => (
                 <div key={idx}>
-                  <p className="font-bold">
-                    {p.title || 'Untitled Project'} {p.tech && <span className="font-normal italic">| {p.tech}</span>}
+                  <p className="font-bold flex flex-wrap items-center gap-1.5">
+                    <span>{p.title || 'Untitled Project'}</span>
+                    {p.tech && <span className="font-normal italic">| {p.tech}</span>}
+                    {p.badge && (
+                      <span
+                        className={`font-sans text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          p.badge === 'Kept from your resume'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-indigo-50 text-indigo-700'
+                        }`}
+                      >
+                        {p.badge}
+                      </span>
+                    )}
                   </p>
                   <ul className="list-disc pl-5 mt-0.5 space-y-0.5">
                     {(p.bullets || []).filter(Boolean).map((b, bi) => <li key={bi}>{b}</li>)}
