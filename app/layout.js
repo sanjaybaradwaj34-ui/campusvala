@@ -31,6 +31,12 @@ export const metadata = {
     locale: 'en_IN',
     url: siteUrl,
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CampusVala — Free ATS Resume Studio & 300 Company Portals',
+    description:
+      'Upload your resume, tailor Skills & 3 strong Projects to any JD, and download 2 free PDFs—for all Indian college branches.',
+  },
   robots: { index: true, follow: true },
 };
 
