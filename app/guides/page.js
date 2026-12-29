@@ -1,9 +1,9 @@
-import { ExternalLink, Building2 } from 'lucide-react';
+import PortalsDirectory from '../components/PortalsDirectory';
 
 export const metadata = {
-  title: 'Career Guides & Official Company Career Portals by Branch',
+  title: '300 Official Company Career Portals by Branch & Career Guides',
   description:
-    'Browse official career portals for CSE/IT, EEE, ECE, Mechanical, Civil, and Non-Engineering freshers in India—plus placement roadmaps and ATS resume tips.',
+    'Browse 300 official company career portals (50 per branch) for CSE/IT, EEE, ECE, Mechanical, Civil, and Non-Engineering freshers in India.',
 };
 
 const GUIDES = [
@@ -28,7 +28,7 @@ const BRANCH_PORTALS = [
   {
     id: 'cse',
     label: 'CSE / IT',
-    subtitle: 'Software, Cloud, Data, QA & Product Engineering',
+    subtitle: 'Software, Cloud, Data, AI, QA & Product Engineering',
     companies: [
       { name: 'TCS India', role: 'Software / Ninja / Digital', url: 'https://www.tcs.com/careers/india' },
       { name: 'Infosys', role: 'SE / DSE / SP', url: 'https://www.infosys.com/careers/' },
@@ -46,12 +46,46 @@ const BRANCH_PORTALS = [
       { name: 'Zoho', role: 'Software Developer', url: 'https://www.zoho.com/careers/' },
       { name: 'Razorpay', role: 'Backend / Frontend / Data', url: 'https://razorpay.com/jobs/' },
       { name: 'PhonePe', role: 'Software / QA Engineer', url: 'https://www.phonepe.com/careers/' },
+      { name: 'Flipkart', role: 'SDE-1 / Data / Intern', url: 'https://www.flipkartcareers.com/' },
+      { name: 'Oracle India', role: 'Applications / Cloud Dev', url: 'https://careers.oracle.com/' },
+      { name: 'SAP Labs India', role: 'Developer Associate / Scholar', url: 'https://jobs.sap.com/' },
+      { name: 'Salesforce India', role: 'AMTS / Software Intern', url: 'https://careers.salesforce.com/' },
+      { name: 'Adobe India', role: 'MTS / Product Intern', url: 'https://careers.adobe.com/' },
+      { name: 'Atlassian India', role: 'Graduate Software Engineer', url: 'https://www.atlassian.com/company/careers' },
+      { name: 'Uber India', role: 'SDE-1 / University Grad', url: 'https://www.uber.com/in/en/careers/' },
+      { name: 'PayPal India', role: 'Software Engineer 1', url: 'https://careers.pypl.com/' },
+      { name: 'Intuit India', role: 'Software Engineer 1', url: 'https://jobs.intuit.com/' },
+      { name: 'ServiceNow India', role: 'Associate Software Engineer', url: 'https://careers.servicenow.com/' },
+      { name: 'Cisco India', role: 'Software / Network Trainee', url: 'https://jobs.cisco.com/' },
+      { name: 'VMware / Broadcom', role: 'MTS / Cloud Engineer', url: 'https://www.broadcom.com/company/careers' },
+      { name: 'LTIMindtree', role: 'Graduate Engineer Trainee', url: 'https://www.ltimindtree.com/careers/' },
+      { name: 'Mphasis', role: 'Associate Software Engineer', url: 'https://careers.mphasis.com/' },
+      { name: 'Persistent Systems', role: 'Software Engineer Fresher', url: 'https://www.persistent.com/careers/' },
+      { name: 'Coforge', role: 'Graduate Engineer Trainee', url: 'https://www.coforge.com/careers' },
+      { name: 'KPIT Technologies', role: 'Trainee Software Engineer', url: 'https://www.kpit.com/careers/' },
+      { name: 'Tata Elxsi', role: 'Engineer — Software / AI', url: 'https://www.tataelxsi.com/careers' },
+      { name: 'Zscaler India', role: 'Associate Engineer / SRE', url: 'https://www.zscaler.com/careers' },
+      { name: 'Freshworks', role: 'Software Engineer Fresher', url: 'https://www.freshworks.com/company/careers/' },
+      { name: 'Swiggy', role: 'SDE-1 / Data Analyst', url: 'https://careers.swiggy.com/' },
+      { name: 'Zomato', role: 'SDE / Product Analyst', url: 'https://www.zomato.com/careers' },
+      { name: 'Meesho', role: 'SDE-1 / Analytics', url: 'https://www.meesho.io/jobs' },
+      { name: 'CRED', role: 'Backend / Frontend / QA', url: 'https://careers.cred.club/' },
+      { name: 'Paytm', role: 'Software Engineer Trainee', url: 'https://paytm.com/careers/' },
+      { name: 'JPMorgan Chase India', role: 'SEP — Software Engineer', url: 'https://careers.jpmorgan.com/' },
+      { name: 'Goldman Sachs India', role: 'Engineering Analyst', url: 'https://www.goldmansachs.com/careers' },
+      { name: 'Morgan Stanley India', role: 'Technology Analyst', url: 'https://www.morganstanley.com/careers' },
+      { name: 'Wells Fargo India', role: 'Program Associate Tech', url: 'https://www.wellsfargojobs.com/' },
+      { name: 'Walmart Global Tech', role: 'SDE-2 / SDE-1 Grad', url: 'https://careers.walmart.com/' },
+      { name: 'Target in India', role: 'Engineer — Tech Grad', url: 'https://india.target.com/careers' },
+      { name: 'Mastercard India', role: 'Software Engineer I', url: 'https://careers.mastercard.com/' },
+      { name: 'Visa India', role: 'New Grad Software Engineer', url: 'https://www.visa.co.in/careers.html' },
+      { name: 'Dell Technologies', role: 'Software / Systems Grad', url: 'https://jobs.dell.com/' },
     ],
   },
   {
     id: 'eee',
     label: 'EEE (Electrical)',
-    subtitle: 'Power Systems, PLC/SCADA, Switchgear, EV & PSUs',
+    subtitle: 'Power Systems, PLC/SCADA, Switchgear, EV, Renewables & PSUs',
     companies: [
       { name: 'ABB India', role: 'GET Electrical / Automation', url: 'https://careers.abb/global/en/home' },
       { name: 'Siemens India', role: 'GET Electrical / Energy', url: 'https://jobs.siemens.com/' },
@@ -66,12 +100,49 @@ const BRANCH_PORTALS = [
       { name: 'Bosch India', role: 'GET Electrical / EV', url: 'https://www.bosch.in/careers/' },
       { name: 'Crompton Greaves', role: 'Electrical / R&D Trainee', url: 'https://www.crompton.co.in/careers/' },
       { name: 'Havells India', role: 'Switchgear / Plant GET', url: 'https://havells.com/careers' },
+      { name: 'Adani Power / Energy', role: 'GET Electrical / Grid', url: 'https://www.adani.com/careers' },
+      { name: 'JSW Energy', role: 'GET Power / Renewables', url: 'https://www.jsw.in/careers' },
+      { name: 'Torrent Power', role: 'GET Distribution / Gen', url: 'https://www.torrentpower.com/index.php/careers' },
+      { name: 'CESC Limited', role: 'GET Electrical Utility', url: 'https://www.cesc.co.in/' },
+      { name: 'ReNew Power', role: 'GET Solar / Wind Energy', url: 'https://www.renew.com/careers' },
+      { name: 'Suzlon Energy', role: 'GET Wind / Electrical', url: 'https://www.suzlon.com/careers' },
+      { name: 'Waaree Energies', role: 'GET Solar Manufacturing', url: 'https://www.waaree.com/careers' },
+      { name: 'CG Power & Industrial', role: 'GET Transformers / Motors', url: 'https://www.cgglobal.com/careers' },
+      { name: 'Kirloskar Electric', role: 'GET Rotating Machines', url: 'https://www.kirloskarelectric.com/careers.html' },
+      { name: 'Eaton India', role: 'GET Power Management', url: 'https://jobs.eaton.com/' },
+      { name: 'Rockwell Automation', role: 'GET PLC / Industrial Auto', url: 'https://www.rockwellautomation.com/en-in/company/careers.html' },
+      { name: 'Emerson India', role: 'GET Automation / Controls', url: 'https://www.emerson.com/en-in/careers' },
+      { name: 'Honeywell India', role: 'GET Controls / Electrical', url: 'https://careers.honeywell.com/' },
+      { name: 'Delta Electronics India', role: 'GET Power Electronics / EV', url: 'https://www.deltaelectronicsindia.com/en-IN/careers' },
+      { name: 'Ather Energy', role: 'GET EV Powertrain / BMS', url: 'https://www.atherenergy.com/careers' },
+      { name: 'Ola Electric', role: 'GET Battery / Motor / EV', url: 'https://www.olaelectric.com/careers' },
+      { name: 'Tata Motors EV', role: 'GET EV Electrical Systems', url: 'https://www.tatamotors.com/careers/' },
+      { name: 'Exide Industries', role: 'GET Battery / Electrical', url: 'https://www.exideindustries.com/careers/' },
+      { name: 'Amara Raja Energy', role: 'GET Energy & Mobility', url: 'https://www.amararaja.com/careers' },
+      { name: 'KEC International', role: 'GET Transmission & Dist.', url: 'https://www.kecrpg.com/careers' },
+      { name: 'Kalpataru Projects', role: 'GET Power Transmission', url: 'https://www.kalpataruprojects.com/careers' },
+      { name: 'Sterling and Wilson', role: 'GET Solar EPC / Electrical', url: 'https://www.sterlingandwilsonre.com/careers' },
+      { name: 'NHPC Limited', role: 'Trainee Engineer (GATE)', url: 'https://www.nhpcindia.com/welcome/job' },
+      { name: 'ONGC', role: 'Graduate Trainee (EE)', url: 'https://ongcindia.com/web/eng/career' },
+      { name: 'IOCL (Indian Oil)', role: 'Graduate Engineer (GATE)', url: 'https://iocl.com/latest-job-opening' },
+      { name: 'GAIL India', role: 'Executive Trainee (EE)', url: 'https://gailonline.com/CR-ApplyingGail.html' },
+      { name: 'Coal India (CIL)', role: 'Management Trainee (EE)', url: 'https://www.coalindia.in/career-cil/' },
+      { name: 'SAIL', role: 'Management Trainee Tech', url: 'https://sailcareers.com/' },
+      { name: 'NPCIL', role: 'Executive Trainee (EE)', url: 'https://www.npcilcareers.co.in/' },
+      { name: 'BEL (Bharat Electronics)', role: 'Probationary Engineer', url: 'https://bel-india.in/careers/' },
+      { name: 'HAL (Hindustan Aeronautics)', role: 'Design / Mgmt Trainee', url: 'https://hal-india.co.in/careers' },
+      { name: 'ISRO', role: 'Scientist / Engineer SC', url: 'https://www.isro.gov.in/Careers.html' },
+      { name: 'DRDO', role: 'Scientist B (GATE)', url: 'https://www.drdo.gov.in/careers' },
+      { name: 'Reliance Industries', role: 'GET Electrical / Plant', url: 'https://careers.ril.com/' },
+      { name: 'Vedanta Resources', role: 'GET Electrical / Smelter', url: 'https://www.vedantalimited.com/eng/careers.php' },
+      { name: 'Polycab India', role: 'GET Cables / Switchgear', url: 'https://polycab.com/careers/' },
+      { name: 'Finolex Cables', role: 'GET Electrical / Mfg', url: 'https://www.finolex.com/careers/' },
     ],
   },
   {
     id: 'ece',
     label: 'ECE (Electronics)',
-    subtitle: 'Semiconductors, VLSI, Embedded Systems & Telecom',
+    subtitle: 'Semiconductors, VLSI, Embedded Systems, IoT & Telecom',
     companies: [
       { name: 'Qualcomm India', role: 'Associate Hardware / Firmware', url: 'https://www.qualcomm.com/company/careers' },
       { name: 'Texas Instruments', role: 'Analog / Digital / Embedded', url: 'https://careers.ti.com/en/sites/CX/pages/ti-india' },
@@ -84,12 +155,51 @@ const BRANCH_PORTALS = [
       { name: 'Ericsson India', role: '5G / Network Trainee', url: 'https://www.ericsson.com/en/careers' },
       { name: 'Nokia India', role: 'Telecom / Network Engineer', url: 'https://www.nokia.com/about-us/careers/' },
       { name: 'BEL (Bharat Electronics)', role: 'Probationary Engineer', url: 'https://bel-india.in/careers/' },
+      { name: 'NVIDIA India', role: 'ASIC / Verification / Embedded', url: 'https://www.nvidia.com/en-in/about-nvidia/careers/' },
+      { name: 'AMD India', role: 'Silicon / RTL / Validation', url: 'https://careers.amd.com/' },
+      { name: 'ARM India', role: 'Graduate Hardware / SoC', url: 'https://careers.arm.com/' },
+      { name: 'NXP Semiconductors', role: 'VLSI / Embedded Trainee', url: 'https://www.nxp.com/company/about-nxp/careers:CAREERS' },
+      { name: 'STMicroelectronics', role: 'Analog / Firmware / MCU', url: 'https://www.st.com/content/st_com/en/about/careers.html' },
+      { name: 'Infineon Technologies', role: 'Power Semi / Embedded', url: 'https://www.infineon.com/cms/en/careers/' },
+      { name: 'Analog Devices India', role: 'Mixed-Signal / DSP Grad', url: 'https://careers.analog.com/' },
+      { name: 'MediaTek India', role: 'Chipset / Wireless Grad', url: 'https://careers.mediatek.com/' },
+      { name: 'Broadcom India', role: 'ASIC / Firmware Engineer', url: 'https://www.broadcom.com/company/careers' },
+      { name: 'Marvell Technology', role: 'VLSI / Silicon Trainee', url: 'https://www.marvell.com/company/careers.html' },
+      { name: 'Synopsys India', role: 'EDA / RTL / Verification', url: 'https://careers.synopsys.com/' },
+      { name: 'Cadence Design Systems', role: 'EDA / Physical Design', url: 'https://www.cadence.com/en_US/home/company/careers.html' },
+      { name: 'Siemens EDA (Mentor)', role: 'Verification / EDA Grad', url: 'https://jobs.siemens.com/' },
+      { name: 'Western Digital India', role: 'Firmware / Storage ASIC', url: 'https://jobs.westerndigital.com/' },
+      { name: 'SanDisk / Kioxia', role: 'Memory / Firmware Grad', url: 'https://jobs.westerndigital.com/' },
+      { name: 'Renesas Electronics', role: 'MCU / Embedded Grad', url: 'https://www.renesas.com/en/about/careers' },
+      { name: 'Microchip Technology', role: 'Embedded / Applications', url: 'https://careers.microchip.com/' },
+      { name: 'Applied Materials India', role: 'Semiconductor Process', url: 'https://careers.appliedmaterials.com/' },
+      { name: 'Lam Research India', role: 'Semiconductor Equipment', url: 'https://careers.lamresearch.com/' },
+      { name: 'Tata Electronics', role: 'OSAT / Fab / Electronics', url: 'https://www.tataelectronics.com/careers' },
+      { name: 'Tata Elxsi', role: 'Embedded / Automotive', url: 'https://www.tataelxsi.com/careers' },
+      { name: 'LTTS (L&T Tech Services)', role: 'Embedded / VLSI GET', url: 'https://www.ltts.com/careers' },
+      { name: 'KPIT Technologies', role: 'AUTOSAR / Embedded C', url: 'https://www.kpit.com/careers/' },
+      { name: 'Continental India', role: 'Automotive Embedded ECU', url: 'https://jobs.continental.com/' },
+      { name: 'ZF Group India', role: 'Embedded / ADAS Trainee', url: 'https://jobs.zf.com/' },
+      { name: 'Valeo India', role: 'Embedded / Sensor Trainee', url: 'https://www.valeo.com/en/join-us/' },
+      { name: 'Visteon India', role: 'Cockpit Electronics / ECU', url: 'https://www.visteon.com/careers/' },
+      { name: 'Harman International', role: 'Embedded / Audio / IoT', url: 'https://jobs.harman.com/' },
+      { name: 'Cisco India', role: 'Hardware / Networking', url: 'https://jobs.cisco.com/' },
+      { name: 'Juniper Networks', role: 'Networking / Systems', url: 'https://careers.juniper.net/' },
+      { name: 'Tejas Networks', role: 'Optical / 5G Hardware', url: 'https://www.tejasnetworks.com/careers/' },
+      { name: 'Reliance Jio', role: 'GET Telecom / 5G RF', url: 'https://careers.jio.com/' },
+      { name: 'Bharti Airtel', role: 'GET Network / Telecom', url: 'https://www.airtel.in/careers/' },
+      { name: 'Vodafone Idea (Vi)', role: 'GET Telecom Operations', url: 'https://www.myvi.in/careers' },
+      { name: 'Dixon Technologies', role: 'EMS / Electronics Mfg', url: 'https://www.dixoninfo.com/careers.php' },
+      { name: 'ISRO', role: 'Scientist / Engineer ECE', url: 'https://www.isro.gov.in/Careers.html' },
+      { name: 'DRDO', role: 'Scientist B (ECE)', url: 'https://www.drdo.gov.in/careers' },
+      { name: 'ECIL', role: 'Graduate Engineer Trainee', url: 'https://www.ecil.co.in/jobs.html' },
+      { name: 'C-DOT', role: 'Research Engineer (Telecom)', url: 'https://www.cdot.in/cdotweb/web/careers.php' },
     ],
   },
   {
     id: 'mech',
     label: 'Mechanical',
-    subtitle: 'Automotive, CAD/SolidWorks, Manufacturing & Thermal',
+    subtitle: 'Automotive, CAD/SolidWorks, Manufacturing, Aerospace & Thermal',
     companies: [
       { name: 'Tata Motors', role: 'GET Mechanical / EV', url: 'https://www.tatamotors.com/careers/' },
       { name: 'Mahindra & Mahindra', role: 'GET Automotive / R&D', url: 'https://jobs.mahindracareers.com/' },
@@ -101,12 +211,52 @@ const BRANCH_PORTALS = [
       { name: 'Cummins India', role: 'Engine / Thermal GET', url: 'https://careers.cummins.com/' },
       { name: 'Thermax India', role: 'Energy / Process GET', url: 'https://www.thermaxglobal.com/careers/' },
       { name: 'BHEL', role: 'Engineer Trainee (Mech)', url: 'https://www.bhel.com/career-bhel' },
+      { name: 'Hero MotoCorp', role: 'GET Manufacturing / R&D', url: 'https://www.heromotocorp.com/en-in/company/careers.html' },
+      { name: 'Bajaj Auto', role: 'GET Design / Production', url: 'https://www.bajajauto.com/careers' },
+      { name: 'TVS Motor Company', role: 'GET Automotive / EV', url: 'https://www.tvsmotor.com/careers' },
+      { name: 'Royal Enfield (Eicher)', role: 'GET Product / Plant', url: 'https://www.royalenfield.com/in/en/our-world/careers/' },
+      { name: 'Hyundai Motor India', role: 'GET Production / Quality', url: 'https://www.hyundai.com/in/en/hyundai-story/careers' },
+      { name: 'Honda Cars India', role: 'GET Manufacturing / QA', url: 'https://www.hondacarindia.com/careers' },
+      { name: 'Mercedes-Benz R&D India', role: 'GET CAD / CAE / Testing', url: 'https://www.mbrdi.co.in/careers/' },
+      { name: 'Volvo Group India', role: 'GET Powertrain / Design', url: 'https://www.volvogroup.com/en/careers.html' },
+      { name: 'John Deere India', role: 'GET Mechanical / Design', url: 'https://careers.deere.com/' },
+      { name: 'JCB India', role: 'GET Heavy Equipment', url: 'https://www.jcb.com/en-in/about/careers' },
+      { name: 'Bharat Forge', role: 'GET Forging / Metallurgy', url: 'https://www.bharatforge.com/careers' },
+      { name: 'Godrej & Boyce', role: 'GET Precision / Aerospace', url: 'https://www.godrej.com/careers' },
+      { name: 'Tata Steel', role: 'GET Mechanical / Plant', url: 'https://www.tatasteel.com/careers/' },
+      { name: 'JSW Steel', role: 'GET Mechanical / Maint.', url: 'https://www.jsw.in/careers' },
+      { name: 'Jindal Steel & Power', role: 'GET Mechanical / Thermal', url: 'https://www.jindalsteelpower.com/careers.html' },
+      { name: 'Hindalco Industries', role: 'GET Mechanical / Plant', url: 'https://www.hindalco.com/careers' },
+      { name: 'Reliance Industries', role: 'GET Mechanical / Refinery', url: 'https://careers.ril.com/' },
+      { name: 'GE Aerospace India', role: 'Edison / Mechanical Grad', url: 'https://careers.geaerospace.com/' },
+      { name: 'Boeing India', role: 'Aerospace / Mechanical', url: 'https://jobs.boeing.com/' },
+      { name: 'Airbus India', role: 'Structures / Mechanical', url: 'https://www.airbus.com/en/careers' },
+      { name: 'Collins Aerospace', role: 'GET Mechanical / CAD', url: 'https://careers.rtx.com/' },
+      { name: 'Rolls-Royce India', role: 'Graduate Mechanical Eng.', url: 'https://careers.rolls-royce.com/' },
+      { name: 'HAL (Hindustan Aeronautics)', role: 'Management Trainee (Mech)', url: 'https://hal-india.co.in/careers' },
+      { name: 'Saint-Gobain India', role: 'GET Manufacturing / Plant', url: 'https://www.saint-gobain.co.in/careers' },
+      { name: 'SKF India', role: 'GET Bearings / Reliability', url: 'https://www.skf.com/in/organisation/careers' },
+      { name: 'Schaeffler India', role: 'GET Industrial / Auto', url: 'https://www.schaeffler.co.in/en/career/' },
+      { name: 'ZF Group India', role: 'GET Driveline / Chassis', url: 'https://jobs.zf.com/' },
+      { name: 'Motherson Group', role: 'GET Auto Components', url: 'https://www.motherson.com/careers' },
+      { name: 'Uno Minda', role: 'GET Auto Manufacturing', url: 'https://www.unominda.com/careers' },
+      { name: 'Daikin India', role: 'GET HVAC / Thermal', url: 'https://www.daikinindia.com/careers' },
+      { name: 'Blue Star', role: 'GET HVAC / Mechanical', url: 'https://www.bluestarindia.com/careers' },
+      { name: 'Voltas (Tata)', role: 'GET MEP / HVAC', url: 'https://www.voltas.com/careers' },
+      { name: 'Kirloskar Brothers', role: 'GET Fluid / Pumps', url: 'https://www.kirloskarpumps.com/careers/' },
+      { name: 'LTTS (L&T Tech Services)', role: 'GET Mechanical / CAD', url: 'https://www.ltts.com/careers' },
+      { name: 'Cyient', role: 'Trainee Mechanical / Aero', url: 'https://www.cyient.com/careers' },
+      { name: 'ONGC', role: 'Graduate Trainee (Mech)', url: 'https://ongcindia.com/web/eng/career' },
+      { name: 'IOCL (Indian Oil)', role: 'Graduate Engineer (Mech)', url: 'https://iocl.com/latest-job-opening' },
+      { name: 'BPCL', role: 'Management Trainee (Mech)', url: 'https://www.bharatpetroleum.in/careers/careers.aspx' },
+      { name: 'HPCL', role: 'Mechanical Engineer', url: 'https://www.hindustanpetroleum.com/careers' },
+      { name: 'ISRO', role: 'Scientist / Engineer Mech', url: 'https://www.isro.gov.in/Careers.html' },
     ],
   },
   {
     id: 'civil',
     label: 'Civil',
-    subtitle: 'Infrastructure, Construction, Structural & Site Engineering',
+    subtitle: 'Infrastructure, Construction, Structural, Metro, Highways & Real Estate',
     companies: [
       { name: 'L&T Construction', role: 'GET Civil / Site Engineer', url: 'https://www.larsentoubro.com/corporate/careers/' },
       { name: 'Tata Projects', role: 'GET Civil / Infra', url: 'https://www.tataprojects.com/careers/' },
@@ -117,12 +267,53 @@ const BRANCH_PORTALS = [
       { name: 'AECOM India', role: 'Graduate Civil / Design', url: 'https://aecom.com/careers/' },
       { name: 'CBRE India', role: 'Project Mgmt / Facilities', url: 'https://www.cbre.co.in/careers' },
       { name: 'JLL India', role: 'Site / Real Estate Trainee', url: 'https://www.jll.co.in/en/careers' },
+      { name: 'GMR Group', role: 'GET Airports / Highways', url: 'https://www.gmrgroup.in/careers/' },
+      { name: 'IRB Infrastructure', role: 'GET Highway / Site', url: 'https://www.irb.co.in/careers/' },
+      { name: 'Dilip Buildcon', role: 'GET Roads / Bridges', url: 'https://www.dilipbuildcon.com/careers/' },
+      { name: 'HCC (Hindustan Const.)', role: 'GET Hydro / Tunnel / Civil', url: 'https://www.hccindia.com/careers' },
+      { name: 'KNR Constructions', role: 'GET Highways / Irrigation', url: 'https://knrcl.com/careers.html' },
+      { name: 'PNC Infratech', role: 'GET Highway / EPC', url: 'https://www.pncinfratech.com/careers.php' },
+      { name: 'GR Infraprojects', role: 'GET Roads / Railways', url: 'https://www.grinfra.com/careers/' },
+      { name: 'Ashoka Buildcon', role: 'GET Civil / Highway', url: 'https://www.ashokabuildcon.com/careers.php' },
+      { name: 'HG Infra Engineering', role: 'GET Civil / Site', url: 'https://www.hginfra.com/careers.html' },
+      { name: 'Kalpataru Projects', role: 'GET Urban Infra / Civil', url: 'https://www.kalpataruprojects.com/careers' },
+      { name: 'KEC International', role: 'GET Civil / Metro / Rail', url: 'https://www.kecrpg.com/careers' },
+      { name: 'JMC Projects / KPIL', role: 'GET Buildings / Factories', url: 'https://www.kalpataruprojects.com/careers' },
+      { name: 'Ahluwalia Contracts', role: 'GET Building Construction', url: 'https://www.acilnet.com/careers' },
+      { name: 'PSP Projects', role: 'GET Civil / Industrial', url: 'https://www.pspprojects.com/careers/' },
+      { name: 'Capacit\'e Infraprojects', role: 'GET High-Rise / Civil', url: 'https://www.capacite.in/careers/' },
+      { name: 'ITD Cementation', role: 'GET Marine / Metro / Civil', url: 'https://www.itdcem.co.in/careers/' },
+      { name: 'WSP India', role: 'Graduate Structural / BIM', url: 'https://www.wsp.com/en-in/careers' },
+      { name: 'Jacobs India', role: 'Graduate Civil / Infra', url: 'https://careers.jacobs.com/' },
+      { name: 'AtkinsRéalis India', role: 'Graduate Civil / Rail', url: 'https://careers.atkinsrealis.com/' },
+      { name: 'Arcadis India', role: 'Graduate Civil / QS', url: 'https://www.arcadis.com/en-in/careers' },
+      { name: 'Arup India', role: 'Graduate Structural Eng.', url: 'https://www.arup.com/careers/' },
+      { name: 'Mott MacDonald India', role: 'Graduate Civil / Water', url: 'https://www.mottmac.com/careers' },
+      { name: 'Stantec India', role: 'Graduate Civil / Water', url: 'https://www.stantec.com/en/careers' },
+      { name: 'Ramboll India', role: 'Graduate Structural / BIM', url: 'https://www.ramboll.com/careers' },
+      { name: 'Turner & Townsend', role: 'Assistant Cost / PM', url: 'https://www.turnerandtownsend.com/careers/' },
+      { name: 'Ambuja Cements', role: 'GET Technical Services', url: 'https://www.ambujacement.com/careers' },
+      { name: 'ACC Limited', role: 'GET Civil / Concrete', url: 'https://www.acclimited.com/careers' },
+      { name: 'Shree Cement', role: 'GET Civil / Plant', url: 'https://www.shreecement.com/careers' },
+      { name: 'Dalmia Bharat Cement', role: 'GET Technical / Civil', url: 'https://www.dalmiabharat.com/careers' },
+      { name: 'Godrej Properties', role: 'GET Construction / Civil', url: 'https://www.godrejproperties.com/careers' },
+      { name: 'DLF Limited', role: 'GET Civil / Real Estate', url: 'https://www.dlf.in/careers/' },
+      { name: 'Prestige Group', role: 'Site / Civil Engineer', url: 'https://www.prestigeconstructions.com/careers/' },
+      { name: 'Brigade Group', role: 'GET Civil / Projects', url: 'https://www.brigadegroup.com/careers' },
+      { name: 'Sobha Limited', role: 'GET Civil / Quality', url: 'https://www.sobha.com/careers/' },
+      { name: 'Lodha (Macrotech)', role: 'GET Construction Mgmt', url: 'https://www.lodhagroup.in/careers' },
+      { name: 'NBCC (India) Ltd', role: 'Management Trainee Civil', url: 'https://www.nbccindia.in/webEnglish/jobs' },
+      { name: 'RITES Limited', role: 'Graduate Engineer Civil', url: 'https://www.rites.com/Career' },
+      { name: 'IRCON International', role: 'Works Engineer (Civil)', url: 'https://www.ircon.org/index.php?option=com_content&view=article&id=28' },
+      { name: 'RVNL (Rail Vikas Nigam)', role: 'Site / Civil Engineer', url: 'https://rvnl.org/career' },
+      { name: 'NHAI', role: 'Young Professional Civil', url: 'https://nhai.gov.in/' },
+      { name: 'AAI (Airports Authority)', role: 'Junior Executive Civil', url: 'https://www.aai.aero/en/careers/recruitment' },
     ],
   },
   {
     id: 'non-engg',
     label: 'Non-Engg / Other',
-    subtitle: 'BCA, MCA, B.Sc, B.Com, BBA — Analyst, Support, Sales & Banking',
+    subtitle: 'BCA, MCA, B.Sc, B.Com, BBA — Analyst, Banking, Consulting, Support & Ops',
     companies: [
       { name: 'Amazon India', role: 'Customer Service / Ops / Data', url: 'https://jobs.amazon.in/' },
       { name: 'Genpact', role: 'Process Associate / Analyst', url: 'https://www.genpact.com/careers' },
@@ -137,6 +328,43 @@ const BRANCH_PORTALS = [
       { name: 'TCS BPS', role: 'Finance / Back Office / Support', url: 'https://www.tcs.com/careers/india' },
       { name: 'Infosys BPM', role: 'Process Executive / Support', url: 'https://www.infosysbpm.com/careers/' },
       { name: 'Flipkart', role: 'Operations / Catalog / Support', url: 'https://www.flipkartcareers.com/' },
+      { name: 'State Bank of India (SBI)', role: 'PO / Junior Associate', url: 'https://sbi.co.in/web/careers' },
+      { name: 'IndusInd Bank', role: 'Banking / Operations', url: 'https://www.indusind.com/in/en/about-us/careers.html' },
+      { name: 'Yes Bank', role: 'Relationship / Operations', url: 'https://www.yesbank.in/about-us/careers' },
+      { name: 'IDFC FIRST Bank', role: 'Graduate Banking Trainee', url: 'https://www.idfcfirstbank.com/careers' },
+      { name: 'Federal Bank', role: 'PO / Officer Scale I', url: 'https://www.federalbank.co.in/career' },
+      { name: 'Bajaj Finserv', role: 'Sales / Risk / Analyst', url: 'https://www.bajajfinserv.in/careers' },
+      { name: 'Muthoot Finance', role: 'Branch / Customer Exec', url: 'https://www.muthootfinance.com/careers' },
+      { name: 'HDFC Life', role: 'Sales / Operations Trainee', url: 'https://www.hdfclife.com/careers' },
+      { name: 'ICICI Prudential', role: 'Financial Services / Ops', url: 'https://www.iciciprulife.com/about-us/careers.html' },
+      { name: 'LIC of India', role: 'AAO / ADO Recruitment', url: 'https://licindia.in/web/guest/careers' },
+      { name: 'JPMorgan Chase India', role: 'Operations / Finance Analyst', url: 'https://careers.jpmorgan.com/' },
+      { name: 'Goldman Sachs India', role: 'Operations / Finance Analyst', url: 'https://www.goldmansachs.com/careers' },
+      { name: 'Morgan Stanley India', role: 'Finance / Ops Analyst', url: 'https://www.morganstanley.com/careers' },
+      { name: 'HSBC India', role: 'Analyst / Operations', url: 'https://www.hsbc.com/careers' },
+      { name: 'Barclays India', role: 'Graduate Operations Analyst', url: 'https://search.jobs.barclays/' },
+      { name: 'Citi India', role: 'Analyst / Banking Ops', url: 'https://jobs.citi.com/' },
+      { name: 'Standard Chartered', role: 'Graduate Banking / Ops', url: 'https://www.sc.com/en/global-careers/' },
+      { name: 'American Express India', role: 'Analyst / Customer Care', url: 'https://www.americanexpress.com/en-us/careers/' },
+      { name: 'Grant Thornton Bharat', role: 'Audit / Tax Associate', url: 'https://www.grantthornton.in/careers/' },
+      { name: 'BDO India', role: 'Tax / Assurance Associate', url: 'https://www.bdo.in/en-gb/careers' },
+      { name: 'Accenture Operations', role: 'Trust & Safety / Finance Ops', url: 'https://www.accenture.com/in-en/careers' },
+      { name: 'Wipro BPS', role: 'Associate / Voice / Non-Voice', url: 'https://careers.wipro.com/' },
+      { name: 'Cognizant BPO', role: 'Process Executive (Fresher)', url: 'https://careers.cognizant.com/india-en/' },
+      { name: 'Concentrix India', role: 'Customer Support Advisor', url: 'https://jobs.concentrix.com/' },
+      { name: 'Teleperformance India', role: 'Customer Care / Chat Ops', url: 'https://www.teleperformance.com/en-us/careers/' },
+      { name: 'WNS Global Services', role: 'Associate — Finance / Ops', url: 'https://www.wns.com/careers' },
+      { name: 'EXL Service', role: 'Business / Data Analyst', url: 'https://www.exlservice.com/careers' },
+      { name: 'Sutherland Global', role: 'Associate — Support / Ops', url: 'https://www.jobs.sutherlandglobal.com/' },
+      { name: 'Firstsource Solutions', role: 'Customer Associate / Ops', url: 'https://www.firstsource.com/careers/' },
+      { name: 'Tech Mahindra BPS', role: 'Associate — Customer / Back Office', url: 'https://careers.techmahindra.com/' },
+      { name: 'Hindustan Unilever (HUL)', role: 'Management / Sales Trainee', url: 'https://careers.unilever.com/' },
+      { name: 'ITC Limited', role: 'Sales / Marketing / Finance', url: 'https://www.itcportal.com/careers/' },
+      { name: 'Nestlé India', role: 'Sales / Supply Chain Grad', url: 'https://www.nestle.in/jobs' },
+      { name: 'Reliance Retail', role: 'Store / Merchandising / Ops', url: 'https://careers.ril.com/' },
+      { name: 'DMart (Avenue Supermarts)', role: 'Operations / Retail Trainee', url: 'https://www.dmartindia.com/careers' },
+      { name: 'Zomato', role: 'Operations / Sales / Support', url: 'https://www.zomato.com/careers' },
+      { name: 'Swiggy', role: 'Operations / Catalog / Support', url: 'https://careers.swiggy.com/' },
     ],
   },
 ];
@@ -146,10 +374,10 @@ export default function GuidesPage() {
     <div className="space-y-8">
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-2">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          Career Guides &amp; Official Company Career Portals
+          Career Guides &amp; 300 Official Company Career Portals
         </h1>
         <p className="text-sm text-slate-600">
-          Direct official career pages for every major Indian MNC, Core Engineering company, PSU, and Banking employer—organized by branch.
+          Direct official career pages for 50 major employers in every stream (CSE/IT, EEE, ECE, Mechanical, Civil &amp; Non-Engg)—zero spammy redirect sites.
         </p>
       </div>
 
@@ -166,63 +394,8 @@ export default function GuidesPage() {
         ))}
       </div>
 
-      {/* Branch-Wise Official Company Career Portals Directory */}
-      <section id="portals" className="space-y-5 scroll-mt-24">
-        <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-md space-y-3">
-          <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-indigo-300" />
-            <h2 className="text-xl font-extrabold">Official Company Career Portals by Branch</h2>
-          </div>
-          <p className="text-xs sm:text-sm text-indigo-100">
-            Jump straight to your branch below and apply directly on each company&apos;s official career website (zero spammy redirect sites).
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {BRANCH_PORTALS.map((b) => (
-              <a
-                key={b.id}
-                href={`#${b.id}`}
-                className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white hover:text-slate-900 text-white text-xs font-bold transition"
-              >
-                {b.label} ({b.companies.length})
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          {BRANCH_PORTALS.map((branch) => (
-            <div
-              key={branch.id}
-              id={branch.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4 scroll-mt-24"
-            >
-              <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-lg font-extrabold text-slate-900">{branch.label}</h3>
-                <p className="text-xs text-slate-500 mt-0.5">{branch.subtitle}</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {branch.companies.map((co) => (
-                  <a
-                    key={co.name}
-                    href={co.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 group-hover:text-indigo-700 truncate">
-                        {co.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500 truncate">{co.role}</p>
-                    </div>
-                    <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Interactive Branch-Wise Official Company Career Portals Directory */}
+      <PortalsDirectory branches={BRANCH_PORTALS} />
     </div>
   );
 }

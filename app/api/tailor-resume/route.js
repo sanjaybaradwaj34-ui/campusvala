@@ -37,20 +37,25 @@ Optional User-Requested Project Names to Include: ${JSON.stringify(customProject
 
 Strict Rules:
 1. DO NOT invent or alter the candidate's name, contact info, LinkedIn/GitHub links, education, internship, or certifications. Only tailor SKILLS and PROJECTS.
-2. If Optional User-Requested Project Names are provided, include them in "newProjectBlueprints" (replacing weak/irrelevant existing projects) and write realistic, ATS-friendly tech stack, 2-3 resume bullets (NO fake % metrics unless provided), plus problem, architecture, 3 build steps, expected result, and 2 interview Q&A pairs for each.
-3. Keep ONLY existing projects that genuinely match the target job's domain in "keptProjects"; polish their bullets cleanly (2-3 bullets each).
-4. Ensure total projects (keptProjects + newProjectBlueprints) = AT LEAST 3 strong, realistic, role-specific projects.
-5. Estimate "beforeScore" (0-100 based on candidate's current skills/projects vs target JD) and "atsScore" (0-100 after tailoring).
-6. Return STRICT JSON with keys:
+2. Keep the resume strictly 1-PAGE friendly:
+   - "summary": 2 crisp sentences (max 45 words, mention only 4-5 core skills, NEVER dump a long list of skills).
+   - "recommendedSkillsOrder": 10 to 14 clean, individual skill names (NO dashes, NO bullets, NO long sentences).
+   - Total projects (keptProjects + newProjectBlueprints) MUST BE EXACTLY 3 (never 4 or more).
+   - Every project MUST have 2 to 3 concise, high-impact ATS bullets (max 22 words per bullet) and a short tech stack of 3-4 comma-separated skills.
+3. If Optional User-Requested Project Names are provided, ALWAYS include them first in "newProjectBlueprints" with proper Title Case (e.g. "DC-DC Buck-Boost Converter"), realistic domain-specific technical bullets (NO fake % metrics unless provided), plus problem, architecture, 3 build steps, expected result, and 2 interview Q&A pairs for each.
+4. Keep ONLY existing projects that genuinely match the target job's domain in "keptProjects" (at most 3 minus the count of user-requested projects); rewrite/tighten their bullets to 2-3 clean bullets each.
+5. Fill any remaining slots (so keptProjects + newProjectBlueprints = EXACTLY 3) with strong, realistic, role-specific projects in "newProjectBlueprints".
+6. Estimate "beforeScore" (0-100) and "atsScore" (0-100 after tailoring).
+7. Return STRICT JSON with keys:
 {
   "beforeScore": number,
   "atsScore": number,
-  "summary": "3-sentence executive fresher summary tailored to the role",
+  "summary": "2-sentence concise fresher summary",
   "matchedSkills": ["..."],
   "missingSkills": ["..."],
-  "recommendedSkillsOrder": ["top 12-14 skills leading with target role skills"],
-  "keptProjects": [{"title": "", "tech": "", "bullets": ["", ""]}],
-  "newProjectBlueprints": [{"title": "", "tech": "", "difficulty": "", "problem": "", "architecture": "", "steps": [""], "results": "", "bullets": [""], "interviewQA": [{"q": "", "a": ""}]}]
+  "recommendedSkillsOrder": ["Skill 1", "Skill 2"],
+  "keptProjects": [{"title": "", "tech": "Skill1, Skill2, Skill3", "bullets": ["", ""]}],
+  "newProjectBlueprints": [{"title": "", "tech": "Skill1, Skill2, Skill3", "difficulty": "", "problem": "", "architecture": "", "steps": [""], "results": "", "bullets": ["", ""], "interviewQA": [{"q": "", "a": ""}]}]
 }`;
 
     const result = await model.generateContent(prompt);

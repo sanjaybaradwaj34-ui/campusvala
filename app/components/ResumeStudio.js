@@ -95,14 +95,58 @@ function isContactFooterLine(line) {
   return /@/.test(line) || /(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/.test(line);
 }
 
+function parseSkillsList(raw) {
+  if (!raw) return [];
+  const text = Array.isArray(raw) ? raw.join(', ') : String(raw);
+  const parts = text
+    .replace(/[•▪◦●]/g, ',')
+    .replace(/\s+[-–—]\s+/g, ',')
+    .split(/[,\n|;]+/)
+    .map((s) =>
+      s
+        .replace(/^[-–—*•\d.)\s]+/, '')
+        .replace(/^[A-Za-z &/]+:\s*/, '')
+        .trim()
+    )
+    .filter((s) => s.length >= 2 && s.length <= 42);
+  const seen = new Set();
+  const out = [];
+  for (const p of parts) {
+    const k = p.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function formatProjectTitle(raw) {
+  const acronyms = new Set(['DC', 'AC', 'EV', 'BMS', 'PLC', 'SCADA', 'IOT', 'AI', 'ML', 'VLSI', 'FPGA', 'PCB', 'MCU', 'STM32', 'ESP32', 'PWM', 'MPPT', 'PID', 'HVDC', 'HVAC', 'CAD', 'FEA', 'CFD', 'SQL', 'API', 'REST', 'NLP', 'RAG', 'LLM', 'OCR', 'IEEE', 'USB', 'CAN', 'SPI', 'I2C', 'UART', 'RTOS', 'ARM', 'LED', 'LCD', 'GSM', 'GPS', 'RFID']);
+  return String(raw || '')
+    .trim()
+    .split(/\s+/)
+    .map((word) =>
+      word
+        .split('-')
+        .map((part) => {
+          const upper = part.toUpperCase();
+          if (acronyms.has(upper)) return upper;
+          return part ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : '';
+        })
+        .join('-')
+    )
+    .join(' ');
+}
+
 function looksLikeProjectHeader(line, isBullet) {
   if (isBullet) return false;
   const s = line.trim();
   if (!s) return false;
   if (/^[a-z]/.test(s)) return false;
   if (/\.\s*$/.test(s)) return false;
-  if (s.length > 105) return false;
-  if (/^[A-Z0-9][A-Za-z0-9 &.+()-]{1,40}\s*[|—–]\s+.+/.test(s)) return true;
+  if (s.length > 130) return false;
+  if (/^[A-Z0-9][A-Za-z0-9 &.+()/,-]{1,85}\s*[|—–]\s+.+/.test(s)) return true;
   if (/^[A-Z]{3,18}(?:\s*[-–—|:]|\s+[A-Z])/.test(s)) return true;
   return false;
 }
@@ -151,9 +195,21 @@ function parseResumeText(rawText, embeddedLinks = []) {
     if (current && sectionMap[current]) sectionMap[current].push(line);
   }
 
+  // Split any inline glued project header like "...waitlist. Quantitative Analysis | MATLAB, Simulink"
+  const expandedProjectLines = [];
+  for (const rawLine of sectionMap.projects) {
+    const inlineMatch = rawLine.match(/^(.+?\.)\s+([A-Z][A-Za-z0-9 &.+()-]{4,75}\s*\|\s*[A-Za-z0-9 ,.+/#()-]{2,60})$/);
+    if (inlineMatch) {
+      expandedProjectLines.push(inlineMatch[1].trim());
+      expandedProjectLines.push(inlineMatch[2].trim());
+    } else {
+      expandedProjectLines.push(rawLine);
+    }
+  }
+
   const parsedProjects = [];
   let buf = null;
-  for (const line of sectionMap.projects) {
+  for (const line of expandedProjectLines) {
     const isBullet = /^([•\-–*]|\d+\.)\s*/.test(line);
     const clean = line.replace(/^([•\-–*]|\d+\.)\s*/, '').trim();
     if (!clean) continue;
@@ -199,49 +255,86 @@ function parseResumeText(rawText, embeddedLinks = []) {
 
 function getRelevantExistingProjects(existingProjects, jobTitle, jobSkills, jobDesc) {
   const targetText = `${jobTitle} ${jobSkills} ${jobDesc}`.toLowerCase();
+  const stopWords = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'skills', 'experience', 'knowledge', 'strong', 'work', 'teamwork', 'years', 'role', 'job', 'seeking', 'graduate', 'engineer', 'fresher', 'trainee', 'based', 'using', 'system', 'systems', 'data', 'analysis', 'testing', 'design', 'development', 'build', 'support', 'will', 'candidate', 'enthusiastic']);
   const targetTokens = Array.from(
     new Set(
       targetText
         .split(/[^a-z0-9+#]+/)
-        .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'from', 'that', 'this', 'skills', 'experience', 'knowledge', 'strong', 'work', 'teamwork', 'years', 'role', 'job'].includes(w))
+        .filter((w) => w.length >= 3 && !stopWords.has(w))
     )
   );
-  const isCoreElectricalJD = /electrical|eee|power systems|matlab|simulink|etap|autocad|pcb|plc|scada|switchgear|substation|transformer|motor|ev|battery|circuit|grid|inverter|solar/.test(targetText);
-  const coreRegex = /electrical|power|matlab|simulink|etap|autocad|pcb|plc|scada|switchgear|substation|transformer|motor|ev\b|battery|circuit|grid|inverter|solar|voltage|current|load flow|iot|embedded|arduino|esp32|microcontroller|sensor|hardware/;
+  const isCoreHardwareJD = /electrical|eee|embedded|microcontroller|stm32|arduino|pcb|power systems|matlab|simulink|etap|plc|scada|switchgear|substation|transformer|motor|inverter|converter|vlsi|firmware/.test(targetText);
+  const coreRegex = /electrical|power|matlab|simulink|etap|autocad|pcb|plc|scada|switchgear|substation|transformer|motor|ev\b|battery|circuit|grid|inverter|converter|solar|voltage|current|iot|embedded|arduino|stm32|esp32|microcontroller|sensor|hardware|firmware/;
 
-  return (existingProjects || []).filter((p) => {
-    const pText = `${p.title} ${p.tech} ${p.desc}`.toLowerCase();
-    if (!pText.trim()) return false;
-    let score = 0;
-    targetTokens.forEach((tok) => { if (pText.includes(tok)) score++; });
-    if (isCoreElectricalJD && coreRegex.test(pText)) return true;
-    return score >= 2;
-  });
+  return (existingProjects || [])
+    .map((p) => {
+      const pText = `${p.title} ${p.tech} ${p.desc}`.toLowerCase();
+      if (!pText.trim()) return { p, score: 0 };
+      let score = 0;
+      targetTokens.forEach((tok) => { if (pText.includes(tok)) score++; });
+      if (isCoreHardwareJD && coreRegex.test(pText)) score += 2;
+      if (isCoreHardwareJD && !coreRegex.test(pText)) score = 0;
+      return { p, score };
+    })
+    .filter((x) => x.score >= 2)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.p);
 }
 
 function buildBlueprintForCustomName(customTitle, jobTitle, reqSkills) {
-  const s1 = reqSkills[0] || 'Core Engineering';
-  const s2 = reqSkills[1] || 'Analysis';
-  const s3 = reqSkills[2] || 'Testing';
+  const title = formatProjectTitle(customTitle);
+  const low = `${title} ${jobTitle}`.toLowerCase();
+  const cleanSkills = parseSkillsList(reqSkills);
+  const s1 = cleanSkills[0] || 'Core Engineering';
+  const s2 = cleanSkills[1] || 'Simulation';
+  const s3 = cleanSkills[2] || 'Testing';
+
+  if (/dc-dc|buck|boost|converter|inverter|rectifier|power supply|smps|solar|mppt|motor|battery|grid|substation|transformer|plc|scada/.test(low)) {
+    const tech = cleanSkills.filter((s) => /matlab|simulink|pcb|embedded|microcontroller|stm32|arduino|power|pwm|circuit|analog|digital|hardware|plc|scada|etap|autocad/i.test(s)).slice(0, 4);
+    const techStr = (tech.length >= 2 ? tech : ['MATLAB/Simulink', 'Power Electronics', 'PCB Design', 'Hardware Testing']).join(', ');
+    return {
+      title,
+      tech: techStr,
+      difficulty: 'Custom Project',
+      problem: `Design and validate a regulated ${title} stage with stable output voltage, low ripple, and safe thermal/load operation.`,
+      architecture: 'DC Input Source -> Switching Stage & Gate Drive (PWM) -> LC Filter & Feedback Loop -> Regulated Load Output.',
+      steps: [
+        `Calculate inductor, capacitor, duty-cycle, and switching-frequency ratings for the ${title}.`,
+        'Simulate transient response, output ripple, and efficiency across light-to-full load conditions.',
+        'Verify hardware or prototype waveform behavior, protection limits, and test documentation.',
+      ],
+      results: 'Achieves stable voltage regulation across varying load conditions with documented efficiency and ripple waveforms.',
+      bullets: [
+        `Designed and simulated a ${title} circuit, sizing inductive/capacitive filter stages and PWM control parameters.`,
+        'Evaluated output voltage regulation, ripple characteristics, and conversion efficiency across varying load conditions.',
+        'Documented schematic design, component calculations, and fault-protection checks for technical review.',
+      ],
+      interviewQA: [
+        { q: `How did you select the inductor and capacitor values in your ${title}?`, a: 'Based on switching frequency, allowable inductor current ripple, and target output voltage ripple under worst-case load.' },
+        { q: 'What causes efficiency losses and how did you minimize them?', a: 'Switching losses, MOSFET conduction losses, and inductor ESR; minimized via proper component selection and duty-cycle tuning.' },
+      ],
+    };
+  }
+
   return {
-    title: customTitle.trim(),
-    tech: reqSkills.slice(0, 4).join(', ') || 'Technical Stack',
+    title,
+    tech: cleanSkills.slice(0, 4).join(', ') || 'Technical Stack',
     difficulty: 'Custom Project',
-    problem: `Built to demonstrate practical capability in ${customTitle.trim()} aligned with ${jobTitle || 'entry-level engineering roles'}.`,
-    architecture: 'Input / Requirements -> Core Implementation & Processing -> Validation & Testing -> Results & Documentation.',
+    problem: `Built to demonstrate practical capability in ${title} aligned with ${jobTitle || 'entry-level engineering roles'}.`,
+    architecture: 'Input / Requirements -> Core Implementation -> Validation & Testing -> Results & Documentation.',
     steps: [
-      `Define clear scope, inputs, and expected output for ${customTitle.trim()}.`,
+      `Define clear scope, inputs, and expected output for ${title}.`,
       `Implement the core workflow applying ${s1} and ${s2} best practices.`,
       'Test edge cases, document methodology clearly, and prepare a concise walkthrough.',
     ],
     results: 'Delivers a structured, explainable implementation ready for technical interview review.',
     bullets: [
-      `Designed and built ${customTitle.trim()} applying ${s1}, ${s2}, and ${s3} fundamentals.`,
+      `Designed and built ${title} applying ${s1}, ${s2}, and ${s3} fundamentals.`,
       'Validated system behavior across standard and boundary test scenarios with clear documentation.',
       'Structured workflow for readability, repeatability, and straightforward demonstration in interviews.',
     ],
     interviewQA: [
-      { q: `What problem does ${customTitle.trim()} solve?`, a: `It addresses practical workflow challenges using ${s1} and ${s2} in a structured, testable design.` },
+      { q: `What problem does ${title} solve?`, a: `It addresses practical workflow challenges using ${s1} and ${s2} in a structured, testable design.` },
       { q: 'How would you improve this project further?', a: 'By adding automated validation checks, broader test cases, and tighter performance monitoring.' },
     ],
   };
@@ -462,29 +555,30 @@ export default function ResumeStudio() {
   }
 
   function runSmartLocalFallback(reqSkills, customNames) {
-    const { matched, missing, before } = computeSkillBreakdown(reqSkills, skills);
-    const customBlueprints = customNames.map((n) => buildBlueprintForCustomName(n, jobTitle, reqSkills));
-    const keptRaw = getRelevantExistingProjects(projects, jobTitle, jobSkills, jobDesc);
+    const cleanReq = parseSkillsList(reqSkills);
+    const cleanUserSkills = parseSkillsList(skills);
+    const { matched, missing, before } = computeSkillBreakdown(cleanReq, skills);
+    const customBlueprints = customNames.map((n) => buildBlueprintForCustomName(n, jobTitle, cleanReq));
+    const maxKept = Math.max(0, 3 - customBlueprints.length);
+    const keptRaw = getRelevantExistingProjects(projects, jobTitle, cleanReq.join(', '), jobDesc).slice(0, maxKept);
     const keptProjects = keptRaw.map((p) => ({
       title: p.title,
       tech: p.tech,
-      bullets: (p.desc || '').split('\n').map((s) => s.trim()).filter(Boolean),
+      bullets: (p.desc || '').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 3),
     }));
 
     const existingCount = keptProjects.length + customBlueprints.length;
     const needed = Math.max(0, 3 - existingCount);
-    const extra = buildLocalSuggestions(jobTitle, reqSkills, needed);
+    const extra = buildLocalSuggestions(jobTitle, cleanReq, needed);
 
     const allAdded = [...customBlueprints, ...extra];
     setAiResult({
       beforeScore: before,
       atsScore: Math.min(96, Math.max(84, before + 24)),
-      summary: `Engineering fresher targeting ${jobTitle} with foundation in ${reqSkills.slice(0, 6).join(', ') || skills}. Demonstrates practical readiness through ${keptProjects.length + allAdded.length} domain-aligned technical projects and clear documentation.`,
+      summary: `Engineering fresher targeting ${jobTitle} with hands-on foundation in ${cleanReq.slice(0, 5).join(', ') || cleanUserSkills.slice(0, 5).join(', ')}. Demonstrates practical readiness through 3 domain-aligned technical projects and clear documentation.`,
       matchedSkills: matched,
       missingSkills: missing,
-      recommendedSkillsOrder: Array.from(
-        new Set([...reqSkills, ...skills.split(',').map((s) => s.trim()).filter(Boolean)])
-      ).slice(0, 14),
+      recommendedSkillsOrder: parseSkillsList([...cleanReq, ...cleanUserSkills]).slice(0, 14),
       keptProjects,
       newProjectBlueprints: allAdded,
     });
@@ -500,7 +594,7 @@ export default function ResumeStudio() {
     }
     setBusy(true);
     setStatusMsg('Tailoring your Skills & Projects to the target job...');
-    const reqSkills = jobSkills.split(',').map((s) => s.trim()).filter(Boolean);
+    const reqSkills = parseSkillsList(jobSkills);
     const customNames = customProjectInput
       .split(/[\n,]/)
       .map((s) => s.trim())
@@ -513,7 +607,7 @@ export default function ResumeStudio() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           jobTitle,
-          jobSkills,
+          jobSkills: reqSkills.join(', '),
           jobDesc,
           customProjectNames: customNames,
           resume: { name, edu, skills, internship, certs, projects },
@@ -522,9 +616,23 @@ export default function ResumeStudio() {
       const json = await res.json();
       if (json.data) {
         const { before } = computeSkillBreakdown(reqSkills, skills);
+        const rawKept = (json.data.keptProjects || []).map((p) => ({
+          ...p,
+          bullets: (p.bullets || []).slice(0, 3),
+        }));
+        const rawNew = (json.data.newProjectBlueprints || []).map((p) => ({
+          ...p,
+          bullets: (p.bullets || []).slice(0, 3),
+        }));
+        // Enforce strict 3-project 1-page cap (prioritizing user-requested / new blueprints + top kept)
+        const cappedNew = rawNew.slice(0, 3);
+        const cappedKept = rawKept.slice(0, Math.max(0, 3 - cappedNew.length));
         setAiResult({
           beforeScore: json.data.beforeScore || before,
           ...json.data,
+          recommendedSkillsOrder: parseSkillsList(json.data.recommendedSkillsOrder || reqSkills).slice(0, 14),
+          keptProjects: cappedKept,
+          newProjectBlueprints: cappedNew,
         });
         setStatusMsg('Tailored with Gemini AI! Review Resume Preview and Project Guide tabs before downloading.');
       } else {
