@@ -1,7 +1,9 @@
 import './globals.css';
 import Link from 'next/link';
 import { Inter } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/react';
 import Navbar from './components/Navbar';
+import FeedbackWidget from './components/FeedbackWidget';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -24,18 +26,30 @@ export const metadata = {
     'CampusVala',
   ],
   openGraph: {
-    title: 'CampusVala — Free ATS Dual-PDF Resume Studio for Indian Freshers',
+    title: 'CampusVala — Free ATS Resume Studio & 300 Company Portals',
     description:
-      'Upload your resume, tailor Skills & 3 strong Projects to any JD, and download an ATS Resume PDF + Project Interview Guide PDF—free for all branches.',
+      'Upload your resume, tailor Skills & 3 strong Projects to any JD, and download 2 free PDFs—for all Indian college branches.',
+    siteName: 'CampusVala',
     type: 'website',
     locale: 'en_IN',
     url: siteUrl,
+    images: [
+      {
+        url: `${siteUrl}/opengraph-image.png`,
+        secureUrl: `${siteUrl}/opengraph-image.png`,
+        width: 1200,
+        height: 630,
+        type: 'image/png',
+        alt: 'CampusVala — Free ATS Resume Studio & 300 Company Portals',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'CampusVala — Free ATS Resume Studio & 300 Company Portals',
     description:
       'Upload your resume, tailor Skills & 3 strong Projects to any JD, and download 2 free PDFs—for all Indian college branches.',
+    images: [`${siteUrl}/opengraph-image.png`],
   },
   robots: { index: true, follow: true },
 };
@@ -69,9 +83,11 @@ export default function RootLayout({ children }) {
           {children}
         </main>
 
-        <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+        <footer className="border-t border-slate-200 bg-white pt-6 pb-20 sm:pb-6 text-center text-xs text-slate-500">
           <p>CampusVala — Built for Indian College Freshers (B.Tech, BE, BCA, MCA, B.Sc, B.Com, BBA &amp; Graduates)</p>
         </footer>
+        <FeedbackWidget />
+        <Analytics />
       </body>
     </html>
   );
